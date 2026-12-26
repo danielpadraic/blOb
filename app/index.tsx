@@ -1,24 +1,23 @@
 import { Redirect } from 'expo-router';
 import type { Href } from 'expo-router';
 
+import { MarketingLanding } from '@/components/marketing/MarketingLanding';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyProfile } from '@/hooks/useProfile';
+import { indexLanding } from '@/lib/marketingLanding';
 
 export default function Index() {
   const { session, isPasswordRecovery } = useAuth();
   const { path } = useMyProfile();
+  const landing = indexLanding({
+    isPasswordRecovery,
+    session: Boolean(session),
+    path,
+  });
 
-  if (isPasswordRecovery) {
-    return <Redirect href={'/auth/reset-password' as Href} />;
+  if (landing.kind === 'redirect') {
+    return <Redirect href={landing.href as Href} />;
   }
 
-  if (path === 'auth' || (!session && path === 'boot')) {
-    return <Redirect href="/(auth)/login" />;
-  }
-
-  if (path === 'app') {
-    return <Redirect href={'/profile' as Href} />;
-  }
-
-  return <Redirect href={'/onboarding' as Href} />;
+  return <MarketingLanding />;
 }
