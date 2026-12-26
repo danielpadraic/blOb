@@ -11,12 +11,10 @@ export const MARKETING_COPY = {
   signIn: 'Sign in',
   createAccount: 'Create account',
   getStarted: 'Get started',
+  headline: 'Compete in things you can actually do.',
   movement: 'Movement. Community. Growth.',
   smallDecisions: 'Small decisions. Big future.',
-  join: 'Join blOb.',
-  track: 'Track your progress. Compete in challenges. Build habits that last.',
   whatItIs: 'What it is',
-  whoItsFor: 'Who it’s for',
   howItWorks: 'How it works',
   closing: 'You’ve got this.',
   madeBy: 'Made by humans. Inspired by Bob.',
@@ -25,30 +23,20 @@ export const MARKETING_COPY = {
 export const MARKETING_WHAT_IT_IS = [
   {
     label: 'Move',
-    color: '#2C9B89',
-    line: 'A challenge is a goal you can prove.',
+    line: 'Check in with a photo or a workout.',
   },
   {
     label: 'Connect',
-    color: '#9B6BFF',
-    line: 'You make one, or you join one.',
+    line: 'Friends on the same goal.',
   },
   {
     label: 'Grow',
-    color: '#8FCB5A',
-    line: 'Each day you check in with a photo, a workout, or whatever the challenge asks for.',
+    line: 'The board shows who stayed with it.',
   },
   {
     label: 'Stay Consistent',
-    color: '#F08A3A',
-    line: 'The board shows who stayed with it.',
+    line: 'One day at a time.',
   },
-] as const;
-
-export const MARKETING_WHO_ITS_FOR = [
-  'Friends who want the same goal.',
-  'Someone who will do the work if the work is visible.',
-  'A habit you can show.',
 ] as const;
 
 export const MARKETING_HOW_IT_WORKS = [
@@ -110,7 +98,6 @@ export function marketingCopyBlob(): string {
   return [
     ...Object.values(MARKETING_COPY),
     ...MARKETING_WHAT_IT_IS.map((row) => row.line),
-    ...MARKETING_WHO_ITS_FOR,
     ...MARKETING_HOW_IT_WORKS,
   ].join('\n');
 }

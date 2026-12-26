@@ -7,7 +7,6 @@ import {
   MARKETING_HOW_IT_WORKS,
   MARKETING_LOGIN_HREF,
   MARKETING_WHAT_IT_IS,
-  MARKETING_WHO_ITS_FOR,
   authFailureLoginPath,
   indexLanding,
   marketingCopyBlob,
@@ -62,22 +61,14 @@ describe('marketing copy and login href', () => {
   });
 
   it('uses the specified lines exactly and skips banned phrasing', () => {
+    expect(MARKETING_COPY.headline).toBe('Compete in things you can actually do.');
     expect(MARKETING_COPY.movement).toBe('Movement. Community. Growth.');
     expect(MARKETING_COPY.smallDecisions).toBe('Small decisions. Big future.');
-    expect(MARKETING_COPY.join).toBe('Join blOb.');
-    expect(MARKETING_COPY.track).toBe(
-      'Track your progress. Compete in challenges. Build habits that last.',
-    );
     expect(MARKETING_WHAT_IT_IS.map((row) => row.line)).toEqual([
-      'A challenge is a goal you can prove.',
-      'You make one, or you join one.',
-      'Each day you check in with a photo, a workout, or whatever the challenge asks for.',
+      'Check in with a photo or a workout.',
+      'Friends on the same goal.',
       'The board shows who stayed with it.',
-    ]);
-    expect([...MARKETING_WHO_ITS_FOR]).toEqual([
-      'Friends who want the same goal.',
-      'Someone who will do the work if the work is visible.',
-      'A habit you can show.',
+      'One day at a time.',
     ]);
     expect([...MARKETING_HOW_IT_WORKS]).toEqual([
       'Create or join a challenge.',
