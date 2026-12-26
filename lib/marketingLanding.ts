@@ -11,11 +11,17 @@ export const MARKETING_COPY = {
   signIn: 'Sign in',
   createAccount: 'Create account',
   getStarted: 'Get started',
-  headline: 'Compete in things you can actually do.',
-  movement: 'Movement. Community. Growth.',
-  smallDecisions: 'Small decisions. Big future.',
-  whatItIs: 'What it is',
+  headline: 'Get better at anything.',
+  sub: 'Turn it into a competition.',
+  competeWith: 'Compete with friends, family, or complete strangers.',
+  orYourself: 'Or just with yourself.',
+  earnPrizes: 'Earn prizes. Track the progress. See who stays with it.',
+  whatYouCanCompete: 'Anything you can prove.',
+  proveLine: 'If you can do it and prove it, you can compete in it.',
   howItWorks: 'How it works',
+  whoItsWith: 'Who it’s with',
+  whoLine: 'Friends. Family. Strangers. Or just you.',
+  boardLine: 'The board shows the same thing either way: who did the work.',
   closing: 'You’ve got this.',
   madeBy: 'Made by humans. Inspired by Bob.',
 } as const;
@@ -23,26 +29,26 @@ export const MARKETING_COPY = {
 export const MARKETING_WHAT_IT_IS = [
   {
     label: 'Move',
-    line: 'Check in with a photo or a workout.',
+    line: 'A workout you do every day.',
   },
   {
     label: 'Connect',
-    line: 'Friends on the same goal.',
+    line: 'A goal with friends or family.',
   },
   {
     label: 'Grow',
-    line: 'The board shows who stayed with it.',
+    line: 'A skill you want to learn.',
   },
   {
     label: 'Stay Consistent',
-    line: 'One day at a time.',
+    line: 'A goal only you care about.',
   },
 ] as const;
 
 export const MARKETING_HOW_IT_WORKS = [
   'Create or join a challenge.',
   'Check in with proof.',
-  'See who stuck with it.',
+  'See who stuck with it. Earn the prize if there is one.',
 ] as const;
 
 export const MARKETING_BANNED_PHRASES = [
@@ -97,7 +103,7 @@ export function authFailureLoginPath(): string {
 export function marketingCopyBlob(): string {
   return [
     ...Object.values(MARKETING_COPY),
-    ...MARKETING_WHAT_IT_IS.map((row) => row.line),
+    ...MARKETING_WHAT_IT_IS.flatMap((row) => [row.label, row.line]),
     ...MARKETING_HOW_IT_WORKS,
   ].join('\n');
 }

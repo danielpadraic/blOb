@@ -131,21 +131,31 @@ export function MarketingLanding() {
                 {MARKETING_COPY.headline}
               </AppText>
               <AppText
-                className="mt-4 text-center text-[16px] font-medium"
+                className="mt-3 text-center text-[20px] font-semibold"
                 style={{ color: THEME.primaryForeground }}>
-                {MARKETING_COPY.movement}
+                {MARKETING_COPY.sub}
               </AppText>
               <AppText
-                className="mt-2 text-center text-[15px] font-semibold"
-                style={{ color: THEME.accent }}>
-                {MARKETING_COPY.smallDecisions}
+                className="mt-5 text-center text-[16px] font-medium leading-6"
+                style={{ color: THEME.primaryForeground }}>
+                {MARKETING_COPY.competeWith}
+              </AppText>
+              <AppText
+                className="mt-2 text-center text-[16px] font-medium leading-6"
+                style={{ color: THEME.primaryForeground }}>
+                {MARKETING_COPY.orYourself}
+              </AppText>
+              <AppText
+                className="mt-2 text-center text-[16px] font-medium leading-6"
+                style={{ color: THEME.primaryForeground }}>
+                {MARKETING_COPY.earnPrizes}
               </AppText>
               <View style={{ width: '100%', marginTop: 28 }}>
                 <MarketingCta title={MARKETING_COPY.getStarted} onPress={openLogin} />
               </View>
             </View>
 
-            <SectionTitle title={MARKETING_COPY.whatItIs} />
+            <SectionTitle title={MARKETING_COPY.whatYouCanCompete} />
             <View style={{ gap: 16 }}>
               {MARKETING_WHAT_IT_IS.map((row, index) => (
                 <View
@@ -165,14 +175,26 @@ export function MarketingLanding() {
                     contentFit="contain"
                     accessibilityLabel={row.label}
                   />
-                  <AppText
-                    className="flex-1 text-[16px] leading-6"
-                    style={{ color: THEME.primaryForeground }}>
-                    {row.line}
-                  </AppText>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <AppText
+                      className="text-[13px] font-extrabold"
+                      style={{ color: THEME.accent, letterSpacing: 0.2 }}>
+                      {row.label}
+                    </AppText>
+                    <AppText
+                      className="text-[16px] leading-6"
+                      style={{ color: THEME.primaryForeground }}>
+                      {row.line}
+                    </AppText>
+                  </View>
                 </View>
               ))}
             </View>
+            <AppText
+              className="mt-5 text-center text-[15px] font-medium leading-6"
+              style={{ color: THEME.primaryForeground }}>
+              {MARKETING_COPY.proveLine}
+            </AppText>
 
             <SectionTitle title={MARKETING_COPY.howItWorks} />
             <View style={{ gap: 16 }}>
@@ -200,6 +222,27 @@ export function MarketingLanding() {
                   </AppText>
                 </View>
               ))}
+            </View>
+
+            <SectionTitle title={MARKETING_COPY.whoItsWith} />
+            <View
+              style={{
+                backgroundColor: THEME.primary,
+                borderRadius: THEME.radius,
+                paddingHorizontal: 22,
+                paddingVertical: 22,
+                gap: 10,
+              }}>
+              <AppText
+                className="text-center text-[18px] font-semibold leading-7"
+                style={{ color: THEME.primaryForeground }}>
+                {MARKETING_COPY.whoLine}
+              </AppText>
+              <AppText
+                className="text-center text-[16px] leading-6"
+                style={{ color: THEME.primaryForeground }}>
+                {MARKETING_COPY.boardLine}
+              </AppText>
             </View>
 
             <View style={{ alignItems: 'center', paddingTop: 48, paddingBottom: 16 }}>

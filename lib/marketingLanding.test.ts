@@ -61,24 +61,42 @@ describe('marketing copy and login href', () => {
   });
 
   it('uses the specified lines exactly and skips banned phrasing', () => {
-    expect(MARKETING_COPY.headline).toBe('Compete in things you can actually do.');
-    expect(MARKETING_COPY.movement).toBe('Movement. Community. Growth.');
-    expect(MARKETING_COPY.smallDecisions).toBe('Small decisions. Big future.');
-    expect(MARKETING_WHAT_IT_IS.map((row) => row.line)).toEqual([
-      'Check in with a photo or a workout.',
-      'Friends on the same goal.',
-      'The board shows who stayed with it.',
-      'One day at a time.',
+    expect(MARKETING_COPY.headline).toBe('Get better at anything.');
+    expect(MARKETING_COPY.sub).toBe('Turn it into a competition.');
+    expect(MARKETING_COPY.competeWith).toBe(
+      'Compete with friends, family, or complete strangers.',
+    );
+    expect(MARKETING_COPY.orYourself).toBe('Or just with yourself.');
+    expect(MARKETING_COPY.earnPrizes).toBe(
+      'Earn prizes. Track the progress. See who stays with it.',
+    );
+    expect(MARKETING_COPY.whatYouCanCompete).toBe('Anything you can prove.');
+    expect(MARKETING_WHAT_IT_IS.map((row) => [row.label, row.line])).toEqual([
+      ['Move', 'A workout you do every day.'],
+      ['Connect', 'A goal with friends or family.'],
+      ['Grow', 'A skill you want to learn.'],
+      ['Stay Consistent', 'A goal only you care about.'],
     ]);
+    expect(MARKETING_COPY.proveLine).toBe('If you can do it and prove it, you can compete in it.');
+    expect(MARKETING_COPY.howItWorks).toBe('How it works');
     expect([...MARKETING_HOW_IT_WORKS]).toEqual([
       'Create or join a challenge.',
       'Check in with proof.',
-      'See who stuck with it.',
+      'See who stuck with it. Earn the prize if there is one.',
     ]);
+    expect(MARKETING_COPY.whoItsWith).toBe('Who it’s with');
+    expect(MARKETING_COPY.whoLine).toBe('Friends. Family. Strangers. Or just you.');
+    expect(MARKETING_COPY.boardLine).toBe(
+      'The board shows the same thing either way: who did the work.',
+    );
     expect(MARKETING_COPY.closing).toBe('You’ve got this.');
     expect(MARKETING_COPY.madeBy).toBe('Made by humans. Inspired by Bob.');
 
     const blob = marketingCopyBlob().toLowerCase();
+    expect(blob).toContain('get better at anything.');
+    expect(blob).toContain('turn it into a competition.');
+    expect(blob).toContain('friends. family. strangers. or just you.');
+    expect(blob).not.toContain('fitness-only');
     for (const phrase of MARKETING_BANNED_PHRASES) {
       expect(blob).not.toContain(phrase.toLowerCase());
     }
