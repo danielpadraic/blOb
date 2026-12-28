@@ -11,15 +11,18 @@ import {
   AuthGoogleButton,
   AuthOrDivider,
   AuthOutlineButton,
+  AuthPrimaryButton,
   AuthShell,
+  AUTH_ERROR,
+  AUTH_INFO,
+  AUTH_INPUT_STYLE,
+  AUTH_TEAL,
   isAuthCancelled,
 } from '@/components/auth/AuthShell';
 import { AppText } from '@/components/ui/AppText';
-import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import { copy } from '@/lib/copy';
-import { THEME } from '@/lib/theme';
 import { reportAppError } from '@/lib/appErrors';
 import { googleAuthErrorPayload } from '@/lib/googleNativeAuth';
 import { peekPendingAuthEmail, setPendingAuthEmail, takePendingAuthEmail } from '@/lib/authFormMemory';
@@ -146,7 +149,7 @@ export default function LoginScreen() {
       scrollToTopKey={emailStep ? 'email' : 'gate'}
       footer={
         emailStep ? (
-          <Button title={copy('auth.signIn')} onPress={onSubmit} loading={isSubmitting} size="lg" />
+          <AuthPrimaryButton title={copy('auth.signIn')} onPress={onSubmit} loading={isSubmitting} />
         ) : undefined
       }>
       {emailStep ? (
@@ -165,8 +168,8 @@ export default function LoginScreen() {
                 autoCorrect={false}
                 textContentType="emailAddress"
                 keyboardType="email-address"
-                keyboardAppearance="dark"
-                inverted
+                keyboardAppearance="light"
+                style={AUTH_INPUT_STYLE}
                 value={value}
                 onChangeText={(text) => {
                   fieldsEdited.current = true;
@@ -190,8 +193,8 @@ export default function LoginScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="password"
-                keyboardAppearance="dark"
-                inverted
+                keyboardAppearance="light"
+                style={AUTH_INPUT_STYLE}
                 value={value}
                 onChangeText={(text) => {
                   fieldsEdited.current = true;
@@ -203,12 +206,12 @@ export default function LoginScreen() {
             )}
           />
           {info ? (
-            <AppText className="text-sm" style={{ color: THEME.accentBright }}>
+            <AppText className="text-sm" style={{ color: AUTH_INFO }}>
               {info}
             </AppText>
           ) : null}
           {formError ? (
-            <AppText className="text-sm" style={{ color: '#E8A0A0' }}>
+            <AppText className="text-sm" style={{ color: AUTH_ERROR }}>
               {formError}
             </AppText>
           ) : null}
@@ -224,7 +227,7 @@ export default function LoginScreen() {
               router.push('/(auth)/forgot-password' as Href);
             }}
             style={{ minHeight: 44, justifyContent: 'center' }}>
-            <AppText className="text-sm font-semibold" style={{ color: THEME.accent }}>
+            <AppText className="text-sm font-semibold" style={{ color: AUTH_TEAL }}>
               {copy('auth.forgotPassword')}
             </AppText>
           </Pressable>
@@ -234,7 +237,7 @@ export default function LoginScreen() {
           <AuthGateIntro />
           <View className="mt-6 gap-3">
             {formError ? (
-              <AppText className="text-center text-sm" style={{ color: '#E8A0A0' }}>
+              <AppText className="text-center text-sm" style={{ color: AUTH_ERROR }}>
                 {formError}
               </AppText>
             ) : null}

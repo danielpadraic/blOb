@@ -39,9 +39,9 @@ export function LegalDocumentScreen({ doc }: LegalDocumentScreenProps) {
           {article.sections.map((section) => (
             <View key={section.heading} className="gap-2">
               <AppText className="text-[15px] font-bold text-charcoal">{section.heading}</AppText>
-              {section.body.map((paragraph) => (
+              {section.body.map((paragraph, index) => (
                 <AppText
-                  key={paragraph.slice(0, 48)}
+                  key={`${section.heading}-${index}`}
                   className="text-[14px] leading-6"
                   style={{ color: THEME.textPrimary }}>
                   {paragraph}

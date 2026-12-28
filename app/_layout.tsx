@@ -4,6 +4,7 @@ import '@/lib/nativewind';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
+import { markReturningUser } from '@/lib/returningUser';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
@@ -76,6 +77,12 @@ function RootNavigator() {
   }, [pathname]);
 
   useEffect(() => {
+    if (session) {
+      markReturningUser();
+    }
+  }, [session]);
+
+  useEffect(() => {
     if (!blocking) {
       setBootExpired(false);
       return;
@@ -142,6 +149,8 @@ function RootNavigator() {
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
         <Stack.Screen name="index" />
+        <Stack.Screen name="terms" />
+        <Stack.Screen name="privacy" />
         <Stack.Screen name="auth" />
         <Stack.Screen name="oauthredirect" />
         <Stack.Screen name="invite/[token]" />
@@ -205,6 +214,17 @@ function BootSplash() {
 
 function AppFrame({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
+  const pathname = usePathname();
+  const publicPath = pathname.replace(/\/\([^/]+\)/g, '') || '/';
+  const publicCreamWeb =
+    Platform.OS === 'web' &&
+    (publicPath === '/' ||
+      publicPath === '/login' ||
+      publicPath === '/register' ||
+      publicPath === '/forgot-password');
+  if (publicCreamWeb) {
+    return <View style={{ flex: 1, backgroundColor: '#f8f7ef' }}>{children}</View>;
+  }
   if (Platform.OS !== 'web' || isWideDashboardWindow(width)) {
     return children;
   }

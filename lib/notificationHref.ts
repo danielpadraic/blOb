@@ -28,11 +28,14 @@ export const NOTIFICATION_ROUTE_SEGMENTS: readonly string[] = [
   'notifications',
   'oauthredirect',
   'onboarding',
+  'privacy',
   'profile',
   'reel',
   'register',
   'round',
   'story',
+  'terms',
+  'wallet',
   'wave',
 ];
 

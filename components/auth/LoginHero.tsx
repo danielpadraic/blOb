@@ -1,102 +1,135 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 
-const BOB = require('@/assets/login/blob-login.png');
-const ICON_MOVE = require('@/assets/login/login-icon1.png');
-const ICON_CONNECT = require('@/assets/login/login-icon2.png');
-const ICON_GROW = require('@/assets/login/login-icon3.png');
-const ICON_STREAK = require('@/assets/login/login-icon4.png');
+const BOB = require('@/assets/marketing/blob-wave-sticker.webp');
+const COIN = require('@/assets/marketing/blob-coin.webp');
+const FITNESS = require('@/assets/marketing/fitness.png');
+const SPORTS = require('@/assets/marketing/sports.png');
+const CREATIVE = require('@/assets/marketing/creative.png');
+const LEARNING = require('@/assets/marketing/learning.png');
+
+const AUTH_INK = '#142e2a';
 
 const PILLARS: Array<{
   label: string;
   icon: number;
-  color: string;
   top?: number;
   bottom?: number;
   left?: number;
   right?: number;
 }> = [
-  { label: 'Move', icon: ICON_MOVE, color: '#2C9B89', top: 10, left: 2 },
-  { label: 'Grow', icon: ICON_GROW, color: '#8FCB5A', top: 10, right: 2 },
-  { label: 'Connect', icon: ICON_CONNECT, color: '#9B6BFF', bottom: 36, left: 0 },
-  { label: 'Stay Consistent', icon: ICON_STREAK, color: '#F08A3A', bottom: 18, right: 0 },
+  { label: 'Move', icon: FITNESS, top: 14, left: 8 },
+  { label: 'Play', icon: SPORTS, top: 14, right: 8 },
+  { label: 'Create', icon: CREATIVE, bottom: 18, left: 8 },
+  { label: 'Learn', icon: LEARNING, bottom: 18, right: 8 },
 ];
 
-const glowStyle =
+const cardShadow =
   Platform.OS === 'web'
-    ? {
-        position: 'absolute' as const,
-        left: '50%' as const,
-        top: 42,
-        width: 220,
-        height: 220,
-        marginLeft: -110,
-        borderRadius: 110,
-        backgroundColor: 'rgba(44, 155, 137, 0.5)',
-        filter: 'blur(42px)',
-      }
+    ? ({ boxShadow: '0 22px 55px rgba(25, 56, 43, 0.10)' } as object)
     : {
-        position: 'absolute' as const,
-        left: '50%' as const,
-        top: 78,
-        width: 36,
-        height: 36,
-        marginLeft: -18,
-        borderRadius: 18,
-        backgroundColor: '#2C9B89',
-        shadowColor: '#2C9B89',
-        shadowOpacity: 0.95,
-        shadowRadius: 48,
-        shadowOffset: { width: 0, height: 0 },
+        shadowColor: '#19382b',
+        shadowOpacity: 0.12,
+        shadowRadius: 22,
+        shadowOffset: { width: 0, height: 10 },
+        elevation: 4,
       };
 
-export function LoginHero() {
+export function LoginHero({ compact = false }: { compact?: boolean }) {
+  const height = compact ? 220 : 328;
+  const bob = compact ? 148 : 220;
   return (
-    <View style={{ height: 312, width: '100%' }}>
-      <View pointerEvents="none" style={glowStyle} />
-      <Image
-        source={BOB}
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: 36,
-          width: 196,
-          height: 196,
-          marginLeft: -98,
-        }}
-        contentFit="contain"
-        contentPosition="center"
-        cachePolicy="memory-disk"
-        recyclingKey="bob-3d-wave"
-        accessibilityLabel="Bob"
-      />
-      {PILLARS.map((pillar) => (
+    <View
+      style={{
+        height,
+        width: '100%',
+        marginTop: 14,
+        borderRadius: 26,
+        overflow: 'hidden',
+        ...cardShadow,
+      }}>
+      <LinearGradient
+        colors={['#1e6658', '#103e36']}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
+        style={{ flex: 1 }}>
         <View
-          key={pillar.label}
+          pointerEvents="none"
           style={{
             position: 'absolute',
-            top: pillar.top,
-            bottom: pillar.bottom,
-            left: pillar.left,
-            right: pillar.right,
-            width: 92,
-            alignItems: 'center',
-          }}>
-          <Image
-            source={pillar.icon}
-            style={{ width: 52, height: 52 }}
-            contentFit="contain"
-            accessibilityLabel={pillar.label}
-          />
-          <AppText
-            className="mt-1 text-center text-[11px] font-extrabold"
-            style={{ color: pillar.color, letterSpacing: 0.2 }}>
-            {pillar.label}
-          </AppText>
-        </View>
-      ))}
+            width: 220,
+            height: 220,
+            borderRadius: 110,
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.28)',
+            top: 28,
+            left: '50%',
+            marginLeft: -110,
+          }}
+        />
+        <Image
+          source={BOB}
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: compact ? 8 : 10,
+            width: bob,
+            height: bob,
+            marginLeft: -bob / 2,
+            backgroundColor: 'transparent',
+          }}
+          contentFit="contain"
+          contentPosition="bottom"
+          cachePolicy="memory-disk"
+          recyclingKey="bob-wave-sticker"
+          accessibilityLabel="Bob"
+        />
+        <Image
+          source={COIN}
+          style={{
+            position: 'absolute',
+            right: compact ? 86 : 92,
+            top: compact ? 16 : 18,
+            width: compact ? 46 : 56,
+            height: compact ? 46 : 56,
+            backgroundColor: 'transparent',
+          }}
+          contentFit="contain"
+          accessibilityLabel="blOb coin"
+        />
+        {PILLARS.map((pillar) => (
+          <View
+            key={pillar.label}
+            style={{
+              position: 'absolute',
+              top: pillar.top,
+              bottom: pillar.bottom,
+              left: pillar.left,
+              right: pillar.right,
+              width: 78,
+              alignItems: 'center',
+              backgroundColor: 'rgba(255,254,249,0.94)',
+              borderRadius: 16,
+              paddingVertical: 6,
+              paddingHorizontal: 4,
+            }}>
+            <Image
+              source={pillar.icon}
+              style={{ width: compact ? 40 : 48, height: compact ? 40 : 48, backgroundColor: 'transparent' }}
+              contentFit="contain"
+              accessibilityLabel={pillar.label}
+            />
+            <AppText
+              className="mt-0.5 text-center text-[10px] font-extrabold"
+              style={{ color: AUTH_INK, letterSpacing: 0.2 }}>
+              {pillar.label}
+            </AppText>
+          </View>
+        ))}
+      </LinearGradient>
     </View>
   );
 }

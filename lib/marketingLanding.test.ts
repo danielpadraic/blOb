@@ -2,57 +2,106 @@ import { describe, expect, it } from 'vitest';
 
 import { AUTH_LOGIN_PATH } from '@/lib/authRedirect';
 import {
-  MARKETING_BANNED_PHRASES,
-  MARKETING_COPY,
-  MARKETING_HOW_IT_WORKS,
+  MARKETING_BANNED_MONEY,
+  MARKETING_CATEGORIES,
   MARKETING_LOGIN_HREF,
-  MARKETING_WHAT_IT_IS,
-  authFailureLoginPath,
-  indexLanding,
+  MARKETING_PROGRESS,
+  MARKETING_REGISTER_HREF,
   marketingCopyBlob,
-  marketingLoginHref,
-} from '@/lib/marketingLanding';
+} from '@/lib/marketingHome';
+import { authFailureLoginPath, indexLanding, marketingLoginHref } from '@/lib/marketingLanding';
+import { returningUserStorageKey } from '@/lib/returningUser';
 
 describe('indexLanding', () => {
-  it('shows marketing to a logged-out visit at /', () => {
-    expect(indexLanding({ isPasswordRecovery: false, session: false, path: 'auth' })).toEqual({
-      kind: 'marketing',
-    });
-    expect(indexLanding({ isPasswordRecovery: false, session: false, path: 'boot' })).toEqual({
-      kind: 'marketing',
-    });
+  it('holds the root while auth is still unresolved', () => {
+    expect(
+      indexLanding({
+        isPasswordRecovery: false,
+        session: false,
+        path: 'boot',
+        platform: 'web',
+      }),
+    ).toEqual({ kind: 'hold' });
+  });
+
+  it('shows marketing to a new logged-out web visit at /', () => {
+    expect(
+      indexLanding({
+        isPasswordRecovery: false,
+        session: false,
+        path: 'auth',
+        returningUser: false,
+        platform: 'web',
+      }),
+    ).toEqual({ kind: 'marketing' });
+  });
+
+  it('sends a returning logged-out web browser to login', () => {
+    expect(
+      indexLanding({
+        isPasswordRecovery: false,
+        session: false,
+        path: 'auth',
+        returningUser: true,
+        platform: 'web',
+      }),
+    ).toEqual({ kind: 'redirect', href: '/login' });
+  });
+
+  it('keeps native logged-out visits on the existing login route', () => {
+    expect(
+      indexLanding({
+        isPasswordRecovery: false,
+        session: false,
+        path: 'auth',
+        platform: 'ios',
+      }),
+    ).toEqual({ kind: 'redirect', href: '/login' });
+    expect(
+      indexLanding({
+        isPasswordRecovery: false,
+        session: false,
+        path: 'auth',
+        platform: 'android',
+      }),
+    ).toEqual({ kind: 'redirect', href: '/login' });
   });
 
   it('keeps a signed-in session on the dashboard cold start', () => {
-    expect(indexLanding({ isPasswordRecovery: false, session: true, path: 'app' })).toEqual({
+    expect(
+      indexLanding({
+        isPasswordRecovery: false,
+        session: true,
+        path: 'app',
+        platform: 'web',
+      }),
+    ).toEqual({
       kind: 'redirect',
       href: '/profile',
     });
   });
 
   it('never shows marketing to a session, including setup and recovery', () => {
-    expect(indexLanding({ isPasswordRecovery: false, session: true, path: 'setup' })).toEqual({
+    expect(
+      indexLanding({ isPasswordRecovery: false, session: true, path: 'setup', platform: 'web' }),
+    ).toEqual({
       kind: 'redirect',
       href: '/onboarding',
     });
-    expect(indexLanding({ isPasswordRecovery: false, session: true, path: 'boot' })).toEqual({
-      kind: 'redirect',
-      href: '/onboarding',
-    });
-    expect(indexLanding({ isPasswordRecovery: true, session: true, path: 'app' })).toEqual({
+    expect(
+      indexLanding({ isPasswordRecovery: true, session: true, path: 'app', platform: 'web' }),
+    ).toEqual({
       kind: 'redirect',
       href: '/auth/reset-password',
     });
   });
 });
 
-describe('marketing copy and login href', () => {
-  it('sends Sign in, Create account, and Get started to /login', () => {
+describe('marketing routes and copy', () => {
+  it('sends Log in to /login and Try blOb to /register', () => {
     expect(marketingLoginHref()).toBe('/login');
     expect(MARKETING_LOGIN_HREF).toBe('/login');
-    expect(MARKETING_COPY.signIn).toBe('Sign in');
-    expect(MARKETING_COPY.createAccount).toBe('Create account');
-    expect(MARKETING_COPY.getStarted).toBe('Get started');
+    expect(MARKETING_REGISTER_HREF).toBe('/register');
   });
 
   it('keeps auth failure redirects on the existing login path', () => {
@@ -60,45 +109,30 @@ describe('marketing copy and login href', () => {
     expect(AUTH_LOGIN_PATH).toBe('/(auth)/login');
   });
 
-  it('uses the specified lines exactly and skips banned phrasing', () => {
-    expect(MARKETING_COPY.headline).toBe('Get better at anything.');
-    expect(MARKETING_COPY.sub).toBe('Turn it into a competition.');
-    expect(MARKETING_COPY.competeWith).toBe(
-      'Compete with friends, family, or complete strangers.',
-    );
-    expect(MARKETING_COPY.orYourself).toBe('Or just with yourself.');
-    expect(MARKETING_COPY.earnPrizes).toBe(
-      'Earn prizes. Track the progress. See who stays with it.',
-    );
-    expect(MARKETING_COPY.whatYouCanCompete).toBe('Anything you can prove.');
-    expect(MARKETING_WHAT_IT_IS.map((row) => [row.label, row.line])).toEqual([
-      ['Move', 'A workout you do every day.'],
-      ['Connect', 'A goal with friends or family.'],
-      ['Grow', 'A skill you want to learn.'],
-      ['Stay Consistent', 'A goal only you care about.'],
-    ]);
-    expect(MARKETING_COPY.proveLine).toBe('If you can do it and prove it, you can compete in it.');
-    expect(MARKETING_COPY.howItWorks).toBe('How it works');
-    expect([...MARKETING_HOW_IT_WORKS]).toEqual([
-      'Create or join a challenge.',
-      'Check in with proof.',
-      'See who stuck with it. Earn the prize if there is one.',
-    ]);
-    expect(MARKETING_COPY.whoItsWith).toBe('Who it’s with');
-    expect(MARKETING_COPY.whoLine).toBe('Friends. Family. Strangers. Or just you.');
-    expect(MARKETING_COPY.boardLine).toBe(
-      'The board shows the same thing either way: who did the work.',
-    );
-    expect(MARKETING_COPY.closing).toBe('You’ve got this.');
-    expect(MARKETING_COPY.madeBy).toBe('Made by humans. Inspired by Bob.');
+  it('stores only a boolean returning-user flag', () => {
+    expect(returningUserStorageKey()).toBe('blob.returningUser');
+  });
 
+  it('does not publish sample cash or prize amounts', () => {
     const blob = marketingCopyBlob().toLowerCase();
-    expect(blob).toContain('get better at anything.');
-    expect(blob).toContain('turn it into a competition.');
-    expect(blob).toContain('friends. family. strangers. or just you.');
-    expect(blob).not.toContain('fitness-only');
-    for (const phrase of MARKETING_BANNED_PHRASES) {
+    for (const phrase of MARKETING_BANNED_MONEY) {
       expect(blob).not.toContain(phrase.toLowerCase());
     }
+    expect(blob).not.toMatch(/\$\d/);
+  });
+
+  it('keeps the sample dashboard private, illustrative, and free of money or body metrics', () => {
+    const blob = marketingCopyBlob().toLowerCase();
+    expect(MARKETING_PROGRESS.sampleLabel.toLowerCase()).toContain('illustrative');
+    expect(blob).toContain('private to you');
+    expect(blob).toContain('body metrics never appear on a public profile');
+    expect(blob).toContain('health data stays on your device');
+    expect(blob).not.toMatch(/\b(weight|bfp|body fat|bmi)\b/);
+    expect(MARKETING_PROGRESS.sampleName).not.toMatch(/daniel/i);
+  });
+
+  it('shows more than consistency in the illustrative challenge formats', () => {
+    const formats = Object.values(MARKETING_CATEGORIES).map((row) => row.format);
+    expect(formats).toEqual(expect.arrayContaining(['Consistency', 'Points', 'Cumulative', 'Distance / goal', 'Honor log']));
   });
 });

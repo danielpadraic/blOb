@@ -4,9 +4,17 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { AuthBackButton, AuthShell } from '@/components/auth/AuthShell';
+import {
+  AuthBackButton,
+  AuthPrimaryButton,
+  AuthShell,
+  AUTH_ERROR,
+  AUTH_INFO,
+  AUTH_INK,
+  AUTH_INPUT_STYLE,
+  AUTH_MUTED,
+} from '@/components/auth/AuthShell';
 import { AppText } from '@/components/ui/AppText';
-import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import { reportAppError } from '@/lib/appErrors';
@@ -65,14 +73,14 @@ export default function ForgotPasswordScreen() {
     <AuthShell
       scrollToTopKey="reset"
       footer={
-        <Button title={copy('auth.sendResetLink')} onPress={onSubmit} loading={isSubmitting} size="lg" />
+        <AuthPrimaryButton title={copy('auth.sendResetLink')} onPress={onSubmit} loading={isSubmitting} />
       }>
       <View className="mt-8 gap-4">
         <AuthBackButton onPress={() => router.back()} />
-        <AppText className="text-[22px] font-extrabold" style={{ color: '#FFFFFF' }}>
+        <AppText className="text-[22px] font-extrabold" style={{ color: AUTH_INK }}>
           {copy('auth.forgotPassword')}
         </AppText>
-        <AppText className="text-sm leading-5" style={{ color: 'rgba(255,255,255,0.78)' }}>
+        <AppText className="text-sm leading-5" style={{ color: AUTH_MUTED }}>
           Enter your email and we’ll send a reset link.
         </AppText>
         <Controller
@@ -88,8 +96,8 @@ export default function ForgotPasswordScreen() {
               autoCorrect={false}
               textContentType="emailAddress"
               keyboardType="email-address"
-              keyboardAppearance="dark"
-              inverted
+              keyboardAppearance="light"
+              style={AUTH_INPUT_STYLE}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -98,12 +106,12 @@ export default function ForgotPasswordScreen() {
           )}
         />
         {formError ? (
-          <AppText className="text-sm" style={{ color: '#E8A0A0' }}>
+          <AppText className="text-sm" style={{ color: AUTH_ERROR }}>
             {formError}
           </AppText>
         ) : null}
         {info ? (
-          <AppText className="text-sm" style={{ color: '#72D9CB' }}>
+          <AppText className="text-sm" style={{ color: AUTH_INFO }}>
             {info}
           </AppText>
         ) : null}

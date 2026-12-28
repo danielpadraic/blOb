@@ -11,16 +11,22 @@ import {
   AuthGoogleButton,
   AuthOrDivider,
   AuthOutlineButton,
+  AuthPrimaryButton,
   AuthShell,
+  AUTH_ERROR,
+  AUTH_INFO,
+  AUTH_INK,
+  AUTH_INPUT_STYLE,
+  AUTH_MUTED,
+  AUTH_TEAL,
   isAuthCancelled,
 } from '@/components/auth/AuthShell';
+import { LoginHero } from '@/components/auth/LoginHero';
 import { AppText } from '@/components/ui/AppText';
-import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import { useCopyTone } from '@/hooks/useCopy';
 import { copy } from '@/lib/copy';
-import { THEME } from '@/lib/theme';
 import { reportAppError } from '@/lib/appErrors';
 import { setPendingAuthEmail } from '@/lib/authFormMemory';
 import { loginHrefAfterSignup, registerStartsOnForm } from '@/lib/authRedirect';
@@ -128,42 +134,13 @@ export default function RegisterScreen() {
   }
 
   return (
-    <AuthShell
-      scrollToTopKey={inboxEmail ? 'inbox' : emailStep ? 'email' : 'gate'}
-      footer={
-        emailStep ? (
-          <View className="gap-3">
-            {inboxEmail ? null : (
-              <Button
-                title="Create an Account"
-                onPress={onCreateAccount}
-                loading={isSubmitting}
-                disabled={isSubmitting || lockedUntil > Date.now()}
-                size="lg"
-              />
-            )}
-            <View className="flex-row justify-center gap-1">
-              <AppText style={{ color: 'rgba(255,255,255,0.55)' }}>Already competing?</AppText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={copy('auth.signIn')}
-                onPress={goLogin}
-                hitSlop={8}
-                style={{ minHeight: 44, justifyContent: 'center' }}>
-                <AppText className="font-semibold" style={{ color: THEME.accent }}>
-                  {copy('auth.signIn')}
-                </AppText>
-              </Pressable>
-            </View>
-          </View>
-        ) : undefined
-      }>
+    <AuthShell scrollToTopKey={inboxEmail ? 'inbox' : emailStep ? 'email' : 'gate'}>
       {inboxEmail ? (
         <View className="mt-8 gap-4">
-          <AppText className="text-center text-[22px] font-extrabold" style={{ color: '#FFFFFF' }}>
+          <AppText className="text-center text-[22px] font-extrabold" style={{ color: AUTH_INK }}>
             {copy('auth.checkInboxTitle')}
           </AppText>
-          <AppText className="text-center text-[15px] leading-6" style={{ color: 'rgba(255,255,255,0.78)' }}>
+          <AppText className="text-center text-[15px] leading-6" style={{ color: AUTH_MUTED }}>
             {copy('auth.checkInboxBody', tone, { email: inboxEmail })}
           </AppText>
           <Input
@@ -175,14 +152,30 @@ export default function RegisterScreen() {
             autoCorrect={false}
             textContentType="emailAddress"
             keyboardType="email-address"
-            keyboardAppearance="dark"
-            inverted
+            keyboardAppearance="light"
+            style={AUTH_INPUT_STYLE}
             value={inboxEmail}
             editable={false}
           />
+          <View className="items-center justify-center" style={{ minHeight: 44 }}>
+            <View className="flex-row items-center justify-center gap-1">
+              <AppText style={{ color: AUTH_MUTED }}>Already competing?</AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={copy('auth.signIn')}
+                onPress={goLogin}
+                hitSlop={8}
+                style={{ minHeight: 44, justifyContent: 'center' }}>
+                <AppText className="font-semibold" style={{ color: AUTH_TEAL }}>
+                  {copy('auth.signIn')}
+                </AppText>
+              </Pressable>
+            </View>
+          </View>
         </View>
       ) : emailStep ? (
-        <View className="mt-8 gap-4">
+        <View className="mt-4 gap-4">
+          <LoginHero compact />
           <AuthBackButton
             onPress={() => {
               if (fromLoginForm) {
@@ -192,6 +185,12 @@ export default function RegisterScreen() {
               setEmailStep(false);
             }}
           />
+          <AuthGoogleButton
+            disabled={isSubmitting || oauthLoading}
+            loading={oauthLoading}
+            onPress={() => void runGoogle()}
+          />
+          <AuthOrDivider />
           <Controller
             control={control}
             name="email"
@@ -205,8 +204,8 @@ export default function RegisterScreen() {
                 autoCorrect={false}
                 textContentType="emailAddress"
                 keyboardType="email-address"
-                keyboardAppearance="dark"
-                inverted
+                keyboardAppearance="light"
+                style={AUTH_INPUT_STYLE}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -227,8 +226,8 @@ export default function RegisterScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="newPassword"
-                keyboardAppearance="dark"
-                inverted
+                keyboardAppearance="light"
+                style={AUTH_INPUT_STYLE}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -250,8 +249,8 @@ export default function RegisterScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="newPassword"
-                keyboardAppearance="dark"
-                inverted
+                keyboardAppearance="light"
+                style={AUTH_INPUT_STYLE}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
@@ -260,22 +259,43 @@ export default function RegisterScreen() {
             )}
           />
           {formError ? (
-            <AppText className="text-sm" style={{ color: '#E8A0A0' }}>
+            <AppText className="text-sm" style={{ color: AUTH_ERROR }}>
               {formError}
             </AppText>
           ) : null}
           {info ? (
-            <AppText className="text-sm" style={{ color: THEME.accentBright }}>
+            <AppText className="text-sm" style={{ color: AUTH_INFO }}>
               {info}
             </AppText>
           ) : null}
+          <AuthPrimaryButton
+            title="Create an Account"
+            onPress={onCreateAccount}
+            loading={isSubmitting}
+            disabled={isSubmitting || lockedUntil > Date.now()}
+          />
+          <View className="items-center justify-center" style={{ minHeight: 44 }}>
+            <View className="flex-row items-center justify-center gap-1">
+              <AppText style={{ color: AUTH_MUTED }}>Already competing?</AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={copy('auth.signIn')}
+                onPress={goLogin}
+                hitSlop={8}
+                style={{ minHeight: 44, justifyContent: 'center' }}>
+                <AppText className="font-semibold" style={{ color: AUTH_TEAL }}>
+                  {copy('auth.signIn')}
+                </AppText>
+              </Pressable>
+            </View>
+          </View>
         </View>
       ) : (
         <>
           <AuthGateIntro />
           <View className="mt-6 gap-3">
             {formError ? (
-              <AppText className="text-center text-sm" style={{ color: '#E8A0A0' }}>
+              <AppText className="text-center text-sm" style={{ color: AUTH_ERROR }}>
                 {formError}
               </AppText>
             ) : null}
