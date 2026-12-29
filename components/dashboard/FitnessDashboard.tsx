@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { KeyboardFormShell } from '@/components/ui/KeyboardFormShell';
 import { GoalRing } from '@/components/dashboard/GoalRing';
 import { MascotState } from '@/components/mascot/MascotState';
+import { useAuth } from '@/hooks/useAuth';
 import { useMyInterests } from '@/hooks/useInterests';
 import { useFriendCount } from '@/hooks/useSocial';
 import { sourceChipLabel, useFitnessDashboard, type DashboardChip } from '@/hooks/useFitnessDashboard';
@@ -49,9 +50,11 @@ import { useHealthLogPrompt } from '@/hooks/useHealthLogPrompt';
 import { formatHealthDuration } from '@/lib/health/durationChip';
 import { checkinSubmitHref, MULTI_CHECKIN_HREF } from '@/lib/routes';
 import { getHealthProvider } from '@/services/health';
+import { reportAppError } from '@/lib/appErrors';
 import { tabBarLift, THEME, themeShadow } from '@/lib/theme';
 import type { Profile } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
+import { getErrorMessage } from '@/utils/errors';
 import { useQuery } from '@tanstack/react-query';
 
 const RANGES: DashboardRange[] = ['today', 'week', 'last7', 'month', 'last30', 'year', 'custom'];
@@ -76,6 +79,7 @@ const CHIP_LABEL: Record<DashboardChip, string> = {
 
 export function FitnessDashboard({ profile }: { profile: Profile }) {
   const router = useRouter();
+  const { signOut } = useAuth();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = isWideDashboardWindow(width, Platform.OS);
@@ -93,6 +97,7 @@ export function FitnessDashboard({ profile }: { profile: Profile }) {
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [goals, setGoals] = useState<RingGoals>(DEFAULT_RING_GOALS);
   const [goalsOpen, setGoalsOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [exerciseLocked, setExerciseLocked] = useState(false);
   const [goalsReady, setGoalsReady] = useState(false);
   const exerciseSeeded = useRef(false);
@@ -255,6 +260,22 @@ export function FitnessDashboard({ profile }: { profile: Profile }) {
     router.navigate('/feed');
   }
 
+  async function onSignOut() {
+    if (signingOut) {
+      return;
+    }
+    setSigningOut(true);
+    try {
+      await signOut();
+      router.replace('/(auth)/login');
+    } catch (error) {
+      reportAppError({ route: 'profile/sign-out', error });
+      Alert.alert('Couldn’t sign out', getErrorMessage(error));
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
     <View style={{ flex: 1 }}>
     <ScrollView
@@ -289,6 +310,11 @@ export function FitnessDashboard({ profile }: { profile: Profile }) {
           }
         />
         <TextButton title="Settings" onPress={() => router.push('/profile/account')} />
+        <TextButton
+          title={signingOut ? 'Signing out…' : 'Sign out'}
+          disabled={signingOut}
+          onPress={() => void onSignOut()}
+        />
       </View>
 
       {workoutPrompt.workout && workoutPrompt.targets[0] ? (
@@ -1145,18 +1171,33 @@ function Source({ label }: { label: string }) {
   return <AppText style={{ fontSize: 11, fontWeight: '800', color: THEME.accent }}>{label}</AppText>;
 }
 
-function TextButton({ title, onPress, filled }: { title: string; onPress: () => void; filled?: boolean }) {
+function TextButton({
+  title,
+  onPress,
+  filled,
+  disabled,
+}: {
+  title: string;
+  onPress: () => void;
+  filled?: boolean;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
+      disabled={disabled}
       onPress={onPress}
       style={{
+        minHeight: 44,
         borderRadius: 999,
         paddingHorizontal: 14,
         paddingVertical: 8,
+        justifyContent: 'center',
         backgroundColor: filled ? THEME.primary : THEME.surface,
         borderWidth: 1,
         borderColor: filled ? THEME.primary : THEME.border,
+        opacity: disabled ? 0.45 : 1,
       }}>
       <AppText style={{ fontWeight: '700', color: filled ? THEME.primaryForeground : THEME.textPrimary }}>{title}</AppText>
     </Pressable>
