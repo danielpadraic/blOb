@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CoverCropHost } from '@/components/challenge/create/ChallengeCoverCrop';
 import { ChallengePhotoField } from '@/components/challenge/create/ChallengePhotoField';
 import { CircleInviteSheet } from '@/components/circles/CircleInviteSheet';
 import { CircleVisibilityPicker } from '@/components/circles/CircleVisibilityPicker';
@@ -79,6 +80,7 @@ export default function CreateCircleScreen() {
   return (
     <Screen padded={false} edges={TAB_ROOT_EDGES} keyboardAvoiding={false}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+      <CoverCropHost>
       <KeyboardFormContext.Provider value={lift.formApi}>
       <View
         style={[{ backgroundColor: THEME.background }, lift.liftStyle]}>
@@ -148,6 +150,7 @@ export default function CreateCircleScreen() {
         </View>
       </View>
       </KeyboardFormContext.Provider>
+      </CoverCropHost>
       <CircleInviteSheet
         visible={Boolean(created)}
         circleId={created?.id ?? ''}

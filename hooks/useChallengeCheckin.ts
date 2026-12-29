@@ -531,7 +531,8 @@ export function useSubmitCheckin(
   const officialCoin = Boolean(opts?.officialCoin);
 
   return useMutation({
-    mutationFn: (vars?: { countDay?: boolean }) => submitCheckin(challengeId!, forUserId, { officialCoin }),
+    mutationFn: (vars?: { countDay?: boolean; periodKey?: string | null }) =>
+      submitCheckin(challengeId!, forUserId, { officialCoin, periodKey: vars?.periodKey }),
     onSuccess: (row, vars) => {
       if (row?.id) {
         void cancelCheckoutReminder(row.id);

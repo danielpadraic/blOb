@@ -17,6 +17,7 @@ import {
   createScrollBottomPad,
   createStickyFooterPad,
 } from '@/components/challenge/create/wizardUi';
+import { CoverCropHost } from '@/components/challenge/create/ChallengeCoverCrop';
 import { ChallengePhotoField } from '@/components/challenge/create/ChallengePhotoField';
 import { CreateReviewPreview, type CreateReviewEditKey } from '@/components/challenge/create/CreateReviewPreview';
 import { DateTimeField } from '@/components/challenge/create/DateTimeField';
@@ -588,6 +589,7 @@ export function SimpleCreateForm() {
   }
 
   return (
+    <CoverCropHost>
     <ChallengeNotesProvider>
     <KeyboardFormContext.Provider
       value={{
@@ -1314,6 +1316,7 @@ export function SimpleCreateForm() {
     </View>
     </KeyboardFormContext.Provider>
     </ChallengeNotesProvider>
+    </CoverCropHost>
   );
 }
 

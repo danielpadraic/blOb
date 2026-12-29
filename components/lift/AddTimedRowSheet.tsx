@@ -44,6 +44,8 @@ type AddTimedRowSheetProps = {
   methods: readonly LiftCardioMethod[];
   /** Preselected when they arrived by searching for a method by name. */
   initialMethodId?: string | null;
+  /** True when Change cardio type is updating the current row. */
+  editing?: boolean;
   onClose: () => void;
   onSubmit: (result: TimedRowResult) => void;
 };
@@ -54,6 +56,7 @@ export function AddTimedRowSheet({
   muscle,
   methods,
   initialMethodId,
+  editing = false,
   onClose,
   onSubmit,
 }: AddTimedRowSheetProps) {
@@ -135,7 +138,7 @@ export function AddTimedRowSheet({
           }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <AppText style={{ fontSize: 17, fontWeight: '800', color: THEME.textPrimary }}>
-              {rest ? 'Add rest' : 'Add cardio'}
+              {rest ? 'Add rest' : editing ? 'Change cardio type' : 'Add cardio'}
             </AppText>
             <AppText style={{ fontSize: 12, color: THEME.textMuted }}>
               Into {muscleLabel(muscle)}

@@ -27,6 +27,8 @@ import {
   useSetLiftSessionFavorite,
   useShareLiftSession,
 } from '@/hooks/useLift';
+import { useOpenLiftConflict } from '@/hooks/useOpenLiftConflict';
+import { OpenLiftConflictSheet } from '@/components/lift/OpenLiftConflictSheet';
 import { useCreatePost } from '@/hooks/useFeed';
 import {
   useCreateGroupConversation,
@@ -69,6 +71,7 @@ export default function LiftsHistoryScreen() {
   const { user } = useAuth();
   const { data, isLoading, error, refetch } = useLiftHistory();
   const save = useSaveLiftSession();
+  const conflict = useOpenLiftConflict();
   const favorite = useSetLiftSessionFavorite();
   const remove = useDeleteLiftSession();
   const share = useShareLiftSession();
@@ -138,10 +141,12 @@ export default function LiftsHistoryScreen() {
         return;
       }
       const draft = plan ? applyOverload(source, plan) : repeatSession(source);
-      await save.mutateAsync({ draft });
-      setMenuFor(null);
-      setOverloadFor(null);
-      router.push(liftSessionHref(draft.id, { from: 'history' }));
+      await conflict.guard(async () => {
+        await save.mutateAsync({ draft });
+        setMenuFor(null);
+        setOverloadFor(null);
+        router.push(liftSessionHref(draft.id, { from: 'history' }));
+      });
     } catch (caught) {
       setMenuError(caught instanceof Error ? caught.message : 'Could not copy that lift.');
     }
@@ -580,6 +585,8 @@ export default function LiftsHistoryScreen() {
         onClose={() => setOverloadFor(null)}
         onApply={(plan) => void startAgain(overloadFor, plan)}
       />
+
+      <OpenLiftConflictSheet {...conflict.sheetProps} />
     </Screen>
   );
 }

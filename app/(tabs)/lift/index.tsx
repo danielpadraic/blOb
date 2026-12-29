@@ -33,6 +33,10 @@ export default function LiftStartScreen() {
 
   async function startNew() {
     setError(null);
+    if (openSession) {
+      router.push(liftSessionHref(openSession.id));
+      return;
+    }
     try {
       const id = await start.mutateAsync({ muscles: [], unit });
       router.push(liftSessionHref(id));

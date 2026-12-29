@@ -108,20 +108,15 @@ export function profileSetupNamesPersisted(row: {
 }
 
 /**
- * Metrics / fitness_profile / tone / unknown column / RLS failed, but the
- * lobby name is on the row — leave setup. Taken username and signed-out stay.
+ * A failed optional write must stay on the wizard. Taken username and signed-out
+ * also stay. Names persisting is not enough to leave setup.
  */
 export function shouldCompleteSetupAfterWriteError(args: {
   namesPersisted: boolean;
   error: unknown;
 }): boolean {
-  if (!args.namesPersisted) {
-    return false;
-  }
-  if (isUsernameTakenError(args.error) || isSignedOutSetupError(args.error)) {
-    return false;
-  }
-  return true;
+  void args;
+  return false;
 }
 
 export function namesPatchFromCompleteRow(row: Record<string, unknown>): {
@@ -232,6 +227,9 @@ export async function completeProfileWithRetries(args: {
         ...setupWriteLogFromError(extra.error),
         ...session,
       });
+      if (extra.error) {
+        throwProfileSetupWriteError(extra.error);
+      }
     }
     return;
   }

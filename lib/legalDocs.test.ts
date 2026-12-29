@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { LEGAL_DOCS, LEGAL_PRIVACY_VERSION, LEGAL_TOS_VERSION, LEGAL_UPDATED_LABEL } from '@/copy/legalDocs';
+import {
+  LEGAL_DOCS,
+  LEGAL_PRIVACY_VERSION,
+  LEGAL_TOS_VERSION,
+  LEGAL_UPDATED_LABEL,
+  legalVersionsMatch,
+} from '@/copy/legalDocs';
 
 function allCopy(doc: 'terms' | 'privacy'): string {
   return LEGAL_DOCS[doc].sections.flatMap((section) => [section.heading, ...section.body]).join('\n');
@@ -15,6 +21,12 @@ describe('legal documents', () => {
     expect(LEGAL_DOCS.privacy.version).toBe('2026-12-28');
     expect(LEGAL_DOCS.terms.updated).toBe(LEGAL_UPDATED_LABEL);
     expect(LEGAL_DOCS.privacy.updated).toBe(LEGAL_UPDATED_LABEL);
+  });
+
+  it('treats a missing or older saved version as not current', () => {
+    expect(legalVersionsMatch('2026-12-28', '2026-12-28')).toBe(true);
+    expect(legalVersionsMatch('2026-09-07', '2026-12-28')).toBe(false);
+    expect(legalVersionsMatch(null, '2026-12-28')).toBe(false);
   });
 
   it('keeps body metrics private and uses the blob.mobi contact addresses', () => {

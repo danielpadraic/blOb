@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { Pressable, View } from 'react-native';
 
 import {
+  AuthAppleButton,
   AuthBackButton,
   AuthEmailButton,
   AuthGateIntro,
@@ -38,7 +39,7 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { start } = useLocalSearchParams<{ start?: string | string[] }>();
   const fromLoginForm = registerStartsOnForm(start);
-  const { signUp, signInWithGoogle, oauthLoading } = useAuth();
+  const { signUp, signInWithGoogle, signInWithApple, oauthLoading } = useAuth();
   const tone = useCopyTone();
   const [emailStep, setEmailStep] = useState(fromLoginForm);
   const [inboxEmail, setInboxEmail] = useState<string | null>(null);
@@ -115,6 +116,20 @@ export default function RegisterScreen() {
     }
   }
 
+  async function runApple() {
+    setFormError(null);
+    setInfo(null);
+    try {
+      await signInWithApple();
+    } catch (error) {
+      if (isAuthCancelled(error)) {
+        return;
+      }
+      reportAppError({ route: 'auth/register-apple', error });
+      setFormError(getAuthFormMessage(error));
+    }
+  }
+
   function openEmail() {
     setFormError(null);
     setInfo(null);
@@ -134,7 +149,18 @@ export default function RegisterScreen() {
   }
 
   return (
-    <AuthShell scrollToTopKey={inboxEmail ? 'inbox' : emailStep ? 'email' : 'gate'}>
+    <AuthShell
+      scrollToTopKey={inboxEmail ? 'inbox' : emailStep ? 'email' : 'gate'}
+      footer={
+        emailStep && !inboxEmail ? (
+          <AuthPrimaryButton
+            title="Create an Account"
+            onPress={onCreateAccount}
+            loading={isSubmitting}
+            disabled={isSubmitting || lockedUntil > Date.now()}
+          />
+        ) : undefined
+      }>
       {inboxEmail ? (
         <View className="mt-8 gap-4">
           <AppText className="text-center text-[22px] font-extrabold" style={{ color: AUTH_INK }}>
@@ -175,7 +201,7 @@ export default function RegisterScreen() {
         </View>
       ) : emailStep ? (
         <View className="mt-4 gap-4">
-          <LoginHero compact />
+          <LoginHero compact short />
           <AuthBackButton
             onPress={() => {
               if (fromLoginForm) {
@@ -184,6 +210,11 @@ export default function RegisterScreen() {
               }
               setEmailStep(false);
             }}
+          />
+          <AuthAppleButton
+            disabled={isSubmitting || oauthLoading}
+            loading={oauthLoading}
+            onPress={() => void runApple()}
           />
           <AuthGoogleButton
             disabled={isSubmitting || oauthLoading}
@@ -268,12 +299,6 @@ export default function RegisterScreen() {
               {info}
             </AppText>
           ) : null}
-          <AuthPrimaryButton
-            title="Create an Account"
-            onPress={onCreateAccount}
-            loading={isSubmitting}
-            disabled={isSubmitting || lockedUntil > Date.now()}
-          />
           <View className="items-center justify-center" style={{ minHeight: 44 }}>
             <View className="flex-row items-center justify-center gap-1">
               <AppText style={{ color: AUTH_MUTED }}>Already competing?</AppText>
@@ -300,6 +325,11 @@ export default function RegisterScreen() {
               </AppText>
             ) : null}
             <AuthEmailButton disabled={isSubmitting || oauthLoading} onPress={openEmail} />
+            <AuthAppleButton
+              disabled={isSubmitting || oauthLoading}
+              loading={oauthLoading}
+              onPress={() => void runApple()}
+            />
             <AuthGoogleButton
               disabled={isSubmitting || oauthLoading}
               loading={oauthLoading}

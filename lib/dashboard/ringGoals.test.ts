@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  convertGoalAmount,
   DEFAULT_RING_GOALS,
+  exerciseDayMinutes,
   exerciseGoalEdited,
   exerciseSeedFromInterests,
   ringProgress,
@@ -21,6 +23,13 @@ describe('ring goals', () => {
     expect(
       scaledRingGoal({ amount: 12, cadence: 'daily', range: 'custom', customDays: 4, monthDays: 31, yearDays: 365 }),
     ).toBe(48);
+  });
+
+  it('converts a goal when the editor cadence changes', () => {
+    expect(convertGoalAmount(30, 'daily', 'weekly')).toBe(210);
+    expect(convertGoalAmount(210, 'weekly', 'daily')).toBe(30);
+    expect(convertGoalAmount(210, 'weekly', 'monthly')).toBeCloseTo((210 * 52) / 12);
+    expect(convertGoalAmount(500, 'daily', 'monthly')).toBeCloseTo((500 * 7 * 52) / 12);
   });
 
   it('scales weekly and monthly goals', () => {
@@ -158,7 +167,7 @@ describe('exercise ring minutes', () => {
   const week = ['2026-10-04', '2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10'];
 
   it('turns a week of HealthKit seconds into minutes against a 210 min goal', () => {
-    const days = week.map((day) => ({ day, exerciseMin: 874 }));
+    const days = week.map((day) => ({ day, exerciseMin: 874, provider: 'apple_health' as const }));
     const totals = ringTotals(days, week);
     expect(totals.exercise).toBeLessThan(110);
     const goal = scaledRingGoal({
@@ -171,6 +180,17 @@ describe('exercise ring minutes', () => {
     });
     expect(goal).toBe(210);
     expect(ringProgress(totals.exercise, goal)).toBeLessThan(1);
+  });
+
+  it('keeps Health Connect minutes when a session is longer than 300', () => {
+    expect(exerciseDayMinutes(360, 'health_connect')).toBe(360);
+    expect(exerciseDayMinutes(874, 'apple_health')).toBeCloseTo(874 / 60);
+    const totals = ringTotals(
+      [{ day: '2026-10-05', exerciseMin: 360, provider: 'health_connect' }],
+      ['2026-10-05'],
+      { '2026-10-05': 40 },
+    );
+    expect(totals.exercise).toBe(360);
   });
 
   it('never adds Lift on top of the same workout', () => {

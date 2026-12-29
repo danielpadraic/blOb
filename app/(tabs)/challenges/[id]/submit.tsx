@@ -1122,7 +1122,7 @@ function SubmitWorkoutInner() {
   );
 
   const filledCount = blockingProofs.filter((proof) =>
-    partSatisfies(proof, slotPart(proof, drafts[proof.id], distanceUnit), { sessionDistance }),
+    partSatisfies(proof, slotPart(proof, draftWithReadStats(proof, drafts[proof.id]), distanceUnit), { sessionDistance }),
   ).length;
   const allReady = blockingProofs.length > 0 && filledCount === blockingProofs.length;
   const busy = sendLock || submitCheckin.isPending;
@@ -1759,7 +1759,7 @@ function SubmitWorkoutInner() {
 
   function explainSendBlocked() {
     const remaining = blockingProofs
-      .filter((proof) => !partSatisfies(proof, slotPart(proof, drafts[proof.id], distanceUnit), { sessionDistance }))
+      .filter((proof) => !partSatisfies(proof, slotPart(proof, draftWithReadStats(proof, drafts[proof.id]), distanceUnit), { sessionDistance }))
       .map((proof) => proofDisplayName(proof));
     const names = checkinSendWhyNot(remaining);
     const reason = names ? `Still needed: ${names}.` : copy('checkin.emptyBob');
@@ -1864,7 +1864,7 @@ function SubmitWorkoutInner() {
     }
     try {
     for (const proof of blockingProofs.filter((item) => item.method === 'location')) {
-      if (partSatisfies(proof, slotPart(proof, drafts[proof.id], distanceUnit))) {
+      if (partSatisfies(proof, slotPart(proof, draftWithReadStats(proof, drafts[proof.id]), distanceUnit))) {
         continue;
       }
       if (await locationPermissionGrantedThisSession()) {
@@ -1880,7 +1880,7 @@ function SubmitWorkoutInner() {
     }
     const mergedParts = { ...(checkinQuery.data?.proof_parts ?? {}) };
     for (const proof of proofSteps) {
-      const part = slotPart(proof, drafts[proof.id], distanceUnit);
+      const part = slotPart(proof, draftWithReadStats(proof, drafts[proof.id]), distanceUnit);
       if (part && (part.url || (part.urls && part.urls.length) || part.health || part.text)) {
         mergedParts[proof.id] = { ...mergedParts[proof.id], ...part };
       }
@@ -1896,7 +1896,7 @@ function SubmitWorkoutInner() {
     const attachedNow =
       honorOnly ||
       proofSteps.some((proof) =>
-        partSatisfies(proof, slotPart(proof, drafts[proof.id], distanceUnit), { sessionDistance }) ||
+        partSatisfies(proof, slotPart(proof, draftWithReadStats(proof, drafts[proof.id]), distanceUnit), { sessionDistance }) ||
         partSatisfies(proof, mergedParts[proof.id], { sessionDistance }),
       );
     if (!honorOnly && !attachedNow) {
@@ -2144,17 +2144,10 @@ function SubmitWorkoutInner() {
           .join(' ') || null;
       };
       const alreadySubmitted = checkinQuery.data?.phase === 'submitted';
-      if (pastDay && readyNow && saved?.id && uid && !alreadySubmitted) {
-        await supabase
-          .from('challenge_checkins')
-          .update({ status: 'submitted', submitted_at: new Date().toISOString() })
-          .eq('id', saved.id)
-          .eq('user_id', uid)
-          .eq('period_key', pastDay);
-        await mirrorSavedOfficialDay(pastDay);
-      }
-      const sending = !pastDay && (honorOnly || readyNow) && (multiSubmit || !alreadySubmitted);
-      const submitted = sending ? await submitCheckin.mutateAsync({ countDay: readyNow }) : null;
+      const sending = (honorOnly || readyNow) && (multiSubmit || !alreadySubmitted);
+      const submitted = sending
+        ? await submitCheckin.mutateAsync({ countDay: readyNow, periodKey: pastDay })
+        : null;
       // submit_checkin answers with the check-in it wrote. Getting no check-in back means the send did
       // not land even though nothing threw, so this stops short of the happy path — landing them on
       // Live with a fresh receipt would report a success that never happened.
@@ -3033,7 +3026,7 @@ function SubmitWorkoutInner() {
     return Boolean(url || (part && partSatisfies(proof, part, { sessionDistance })));
   };
   const slotFilled = (proof: ChallengeProof) =>
-    partSatisfies(proof, slotPart(proof, drafts[proof.id], distanceUnit), { sessionDistance }) ||
+    partSatisfies(proof, slotPart(proof, draftWithReadStats(proof, drafts[proof.id]), distanceUnit), { sessionDistance }) ||
     serverHasProof(proof.id);
   const missing = blockingProofs.filter((proof) => !slotFilled(proof));
   const iosHealthReady = Platform.OS === 'ios' && healthProviderAvailable();
@@ -3501,7 +3494,7 @@ function SubmitWorkoutInner() {
                 <View key={proof.id} className="mb-2">
                   <LocationProofRow
                     place={parseLocationPlace(proof.place)}
-                    ready={partSatisfies(proof, slotPart(proof, drafts[proof.id], distanceUnit))}
+                    ready={partSatisfies(proof, slotPart(proof, draftWithReadStats(proof, drafts[proof.id]), distanceUnit))}
                     busy={busy}
                     onImHere={() => {
                       void persistLocation(proof).catch((caught) => {

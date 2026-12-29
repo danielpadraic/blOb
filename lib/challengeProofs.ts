@@ -13,6 +13,8 @@ import {
   type DistanceUnit,
 } from '@/lib/distance';
 import { parseCheckinHealthProof, type CheckinHealthProof } from '@/lib/health/checkinHealthProof';
+import { meetsMinMinutes } from '@/lib/health/period';
+import { MIN_AVG_HR_BPM } from '@/lib/health/workoutProofGate';
 import {
   locationPartSatisfies,
   locationProofSentence,
@@ -237,6 +239,21 @@ export function proofHeartRateMinutes(proof: Pick<ChallengeProof, 'method' | 'mi
     return Math.max(Math.round(Number(fallback) || 30), 1);
   }
   return Math.max(Math.round(Number(proof.minutes) || Number(fallback) || 30), 1);
+}
+
+/** HR slot is ready only when the stored workout meets the minute floor and elevated heart rate. */
+export function hrProofPartReady(
+  proof: Pick<ChallengeProof, 'method' | 'minutes'>,
+  part: ChallengeProofPart | null | undefined,
+): boolean {
+  const health = parseCheckinHealthProof(part?.health) ?? looseProofHealth(part?.health) ?? part?.health ?? null;
+  if (!health) {
+    return false;
+  }
+  if (!meetsMinMinutes(Number(health.durationSec) || 0, proofHeartRateMinutes(proof))) {
+    return false;
+  }
+  return Number(health.avgHrBpm) >= MIN_AVG_HR_BPM;
 }
 
 export function proofDistanceMeters(
@@ -1170,7 +1187,7 @@ export function partSatisfies(
     return Boolean(part?.text?.trim());
   }
   if (proof.method === 'hr') {
-    return Boolean(part?.url?.trim() || part?.healthWorkoutId?.trim() || part?.health);
+    return hrProofPartReady(proof, part);
   }
   if (proof.method === 'distance') {
     const meters = partDistanceMeters(part);
@@ -1200,6 +1217,26 @@ export function logHasEveryProof(
     return true;
   }
   return proofs.every((proof) => partSatisfies(proof, parts[proof.id], opts));
+}
+
+/** Keep duration and heart rate when a stored snapshot is missing clocks or labels. */
+function looseProofHealth(value: unknown): CheckinHealthProof | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+  const row = value as Record<string, unknown>;
+  const durationSec = Number(row.durationSec);
+  const avgHrBpm = Number(row.avgHrBpm);
+  if (!(durationSec > 0) && !(avgHrBpm > 0)) {
+    return null;
+  }
+  return {
+    source: 'healthkit',
+    activityType: typeof row.activityType === 'string' && row.activityType.trim() ? row.activityType : 'workout',
+    sourceName: typeof row.sourceName === 'string' && row.sourceName.trim() ? row.sourceName : 'Health',
+    ...(durationSec > 0 ? { durationSec: Math.round(durationSec) } : null),
+    ...(avgHrBpm > 0 ? { avgHrBpm: Math.round(avgHrBpm) } : null),
+  };
 }
 
 export function parseProofParts(value: unknown): Record<string, ChallengeProofPart> {
@@ -1232,7 +1269,7 @@ export function parseProofParts(value: unknown): Record<string, ChallengeProofPa
             ? row.health_workout_id
             : null,
       fromLibrary: row.fromLibrary === true || row.from_library === true,
-      health: parseCheckinHealthProof(row.health),
+      health: parseCheckinHealthProof(row.health) ?? looseProofHealth(row.health),
       distanceMeters:
         Number(row.distanceMeters ?? row.distance_meters) > 0
           ? Math.round(Number(row.distanceMeters ?? row.distance_meters))

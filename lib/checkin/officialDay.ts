@@ -138,6 +138,20 @@ export function officialBoardDayComplete(
   return snap.required > 0 && snap.remaining.length === 0;
 }
 
+/**
+ * Calendar / Board day. Same submitted + required-slots rule as officialBoardDaysByUser.
+ * A Ready row with every slot filled is not complete yet.
+ */
+export function officialBoardDaySubmitted(
+  challenge: OfficialProofChallenge | null | undefined,
+  row: OfficialBoardCheckin | null | undefined,
+): boolean {
+  if (!row || row.status !== 'submitted' || !String(row.submitted_at ?? '').trim()) {
+    return false;
+  }
+  return officialBoardDayComplete(challenge, row);
+}
+
 export type OfficialBoardDayHit = {
   userId: string;
   periodKey: string;
@@ -156,10 +170,7 @@ export function officialBoardDaysByUser(
   const seen = new Set<string>();
   const byUser = new Map<string, OfficialBoardDayHit[]>();
   for (const row of rows) {
-    if (row.status !== 'submitted' || !String(row.submitted_at ?? '').trim()) {
-      continue;
-    }
-    if (!officialBoardDayComplete(challenge, row)) {
+    if (!officialBoardDaySubmitted(challenge, row)) {
       continue;
     }
     const userId = String(row.user_id ?? '').trim();

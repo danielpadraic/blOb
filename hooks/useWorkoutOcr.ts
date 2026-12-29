@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
+import type { ChallengeProof } from '@/lib/challengeProofs';
+import { healthProofMeetsHrFloor } from '@/lib/health/attachProof';
 import type { CheckinHealthProof } from '@/lib/health/checkinHealthProof';
 import { isProjectStorageImageUrl } from '@/lib/health/ocrAllowlist';
 import { readWorkoutScreenshot } from '@/lib/health/ocrClient';
@@ -16,8 +18,8 @@ import { hasOcrNumbers, type OcrClockRange } from '@/lib/health/workoutOcr';
 /**
  * Reads workout screenshots for the tracker slots of a check-in.
  *
- * Everything here is advisory. The photo is the proof, so a read that fails, times out, or returns
- * a selfie leaves Send exactly as it was and simply shows no chips.
+ * Chip reads stay advisory. Official HR Send still needs 30 minutes and elevated heart rate:
+ * a failed or short read cannot unlock that slot by itself.
  */
 
 export { isOcrEligibleProof, shouldReadWorkoutStill, ocrStillKey };
@@ -197,5 +199,13 @@ export function useWorkoutOcr(options: { periodKey?: string | null; timeZone: st
     [entries, options.periodKey, options.timeZone],
   );
 
-  return { entries, read, edit, forget, forgetStill, healthFor, entryFor };
+  /** True only when the stored OCR / hand numbers meet the HR minute and heart-rate floor. */
+  const hrFloorReady = useCallback(
+    (proofId: string, uris?: string[], proof?: ChallengeProof | null): boolean => {
+      return healthProofMeetsHrFloor(healthFor(proofId, uris), proof);
+    },
+    [healthFor],
+  );
+
+  return { entries, read, edit, forget, forgetStill, healthFor, entryFor, hrFloorReady };
 }

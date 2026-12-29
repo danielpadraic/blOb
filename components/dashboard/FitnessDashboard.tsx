@@ -7,6 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '@/components/ui/Avatar';
 import { AppText } from '@/components/ui/AppText';
 import { ChromeOverlay } from '@/components/ui/ChromeOverlay';
+import { Input } from '@/components/ui/Input';
+import { KeyboardFormShell } from '@/components/ui/KeyboardFormShell';
 import { GoalRing } from '@/components/dashboard/GoalRing';
 import { MascotState } from '@/components/mascot/MascotState';
 import { useMyInterests } from '@/hooks/useInterests';
@@ -26,6 +28,7 @@ import { isMuscleKey } from '@/lib/lift/muscles';
 import { weekdayLetter } from '@/lib/dashboard/calendar';
 import { dashboardZone, rangeWindowLabel, type DashboardRange } from '@/lib/dashboard/range';
 import {
+  convertGoalAmount,
   daysInMonth,
   daysInYear,
   DEFAULT_RING_GOALS,
@@ -44,7 +47,7 @@ import { copy } from '@/lib/copy';
 import { healthHowToLine } from '@/lib/health/howTo';
 import { useHealthLogPrompt } from '@/hooks/useHealthLogPrompt';
 import { formatHealthDuration } from '@/lib/health/durationChip';
-import { checkinSubmitHref } from '@/lib/routes';
+import { checkinSubmitHref, MULTI_CHECKIN_HREF } from '@/lib/routes';
 import { getHealthProvider } from '@/services/health';
 import { tabBarLift, THEME, themeShadow } from '@/lib/theme';
 import type { Profile } from '@/lib/types';
@@ -256,7 +259,11 @@ export function FitnessDashboard({ profile }: { profile: Profile }) {
     <View style={{ flex: 1 }}>
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: wide ? 32 : tabBarLift(insets.bottom) + 88, gap: 12 }}>
+      contentContainerStyle={{
+        paddingTop: 10,
+        paddingBottom: wide ? 32 : tabBarLift(insets.bottom) + 88,
+        gap: 12,
+      }}>
       <AppText style={{ fontSize: 28, fontWeight: '800', color: THEME.textPrimary }}>You</AppText>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Avatar uri={profile.avatar_url} name={profile.display_name ?? profile.username} size={64} />
@@ -302,11 +309,22 @@ export function FitnessDashboard({ profile }: { profile: Profile }) {
               activity: workoutPrompt.workout.activityLabel,
             })}
           </AppText>
+          {workoutPrompt.targets.length > 1 ? (
+            <AppText style={{ color: THEME.textMuted, fontSize: 13 }}>
+              {workoutPrompt.targets.map((target) => target.title).filter(Boolean).join(' · ')}
+            </AppText>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Begin check-in"
-              onPress={() => router.push(checkinSubmitHref(workoutPrompt.targets[0].id))}
+              onPress={() =>
+                router.push(
+                  workoutPrompt.targets.length === 1
+                    ? checkinSubmitHref(workoutPrompt.targets[0].id)
+                    : MULTI_CHECKIN_HREF,
+                )
+              }
               style={{
                 backgroundColor: THEME.primary,
                 borderRadius: 999,
@@ -867,6 +885,44 @@ function keptGoals(current: RingGoals, draft: RingGoals): RingGoals {
   };
 }
 
+type GoalDraftField = { amount: string; cadence: GoalCadence };
+type GoalDraft = { move: GoalDraftField; exercise: GoalDraftField; stand: GoalDraftField };
+
+function goalsToDraft(goals: RingGoals): GoalDraft {
+  return {
+    move: { amount: String(goals.move.amount), cadence: goals.move.cadence },
+    exercise: { amount: String(goals.exercise.amount), cadence: goals.exercise.cadence },
+    stand: { amount: String(goals.stand.amount), cadence: goals.stand.cadence },
+  };
+}
+
+function draftAmount(text: string, fallback: number): number {
+  const next = Number(String(text).replace(/[^0-9.]/g, ''));
+  return Number.isFinite(next) && next > 0 ? next : fallback;
+}
+
+function draftToGoals(current: RingGoals, draft: GoalDraft): RingGoals {
+  return keptGoals(current, {
+    move: { amount: draftAmount(draft.move.amount, current.move.amount), cadence: draft.move.cadence },
+    exercise: {
+      amount: draftAmount(draft.exercise.amount, current.exercise.amount),
+      cadence: draft.exercise.cadence,
+    },
+    stand: { amount: draftAmount(draft.stand.amount, current.stand.amount), cadence: draft.stand.cadence },
+  });
+}
+
+function formatConvertedAmount(amount: number, key: 'move' | 'exercise' | 'stand'): string {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return '';
+  }
+  if (key === 'stand') {
+    const rounded = Math.round(amount * 10) / 10;
+    return String(rounded);
+  }
+  return String(Math.max(1, Math.round(amount)));
+}
+
 function EditGoalsSheet({
   goals,
   exerciseHint,
@@ -878,105 +934,190 @@ function EditGoalsSheet({
   onCancel: () => void;
   onSave: (goals: RingGoals) => void;
 }) {
-  const [draft, setDraft] = useState(goals);
+  const { height } = useWindowDimensions();
+  const [draft, setDraft] = useState(() => goalsToDraft(goals));
   return (
     <View
       style={{
+        height: Math.min(Math.round(height * 0.88), 640),
         backgroundColor: THEME.surface,
         borderTopLeftRadius: 22,
         borderTopRightRadius: 22,
-        paddingHorizontal: 16,
-        paddingTop: 16,
-        paddingBottom: 20,
-        gap: 14,
+        overflow: 'hidden',
         ...themeShadow('card'),
       }}>
-      <AppText style={{ fontSize: 20, fontWeight: '800', color: THEME.textPrimary }}>Edit goals</AppText>
-      <GoalField
-        label="Move"
-        amount={String(draft.move.amount)}
-        cadence={draft.move.cadence}
-        onAmount={(amount) => setDraft((current) => ({ ...current, move: { ...current.move, amount } }))}
-        onCadence={(cadence) => setDraft((current) => ({ ...current, move: { ...current.move, cadence } }))}
-      />
-      <GoalField
-        label="Exercise"
-        amount={String(draft.exercise.amount)}
-        cadence={draft.exercise.cadence}
-        hint={exerciseHint}
-        onAmount={(amount) => setDraft((current) => ({ ...current, exercise: { ...current.exercise, amount } }))}
-        onCadence={(cadence) => setDraft((current) => ({ ...current, exercise: { ...current.exercise, cadence } }))}
-      />
-      <GoalField
-        label="Stand"
-        amount={String(draft.stand.amount)}
-        cadence={draft.stand.cadence}
-        onAmount={(amount) => setDraft((current) => ({ ...current, stand: { ...current.stand, amount } }))}
-        onCadence={(cadence) => setDraft((current) => ({ ...current, stand: { ...current.stand, cadence } }))}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Save"
-        onPress={() => onSave(keptGoals(goals, draft))}
-        style={{
-          minHeight: 48,
-          borderRadius: 999,
-          backgroundColor: THEME.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <AppText style={{ color: THEME.primaryForeground, fontWeight: '800' }}>Save</AppText>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Cancel"
-        onPress={onCancel}
-        style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <AppText style={{ color: THEME.textMuted, fontWeight: '700' }}>Cancel</AppText>
-      </Pressable>
+      <KeyboardFormShell
+        backgroundColor={THEME.surface}
+        footerBackground={THEME.surface}
+        closedFooterPad={16}
+        footer={
+          <View style={{ gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Save"
+              onPress={() => onSave(draftToGoals(goals, draft))}
+              style={{
+                minHeight: 48,
+                borderRadius: 999,
+                backgroundColor: THEME.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <AppText style={{ color: THEME.primaryForeground, fontWeight: '800' }}>Save</AppText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              onPress={onCancel}
+              style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <AppText style={{ color: THEME.textMuted, fontWeight: '700' }}>Cancel</AppText>
+            </Pressable>
+          </View>
+        }>
+        <View style={{ paddingTop: 16, paddingBottom: 8, gap: 16 }}>
+          <AppText style={{ fontSize: 20, fontWeight: '800', color: THEME.textPrimary }}>Edit goals</AppText>
+          <GoalField
+            fieldKey="move"
+            label="Move"
+            unit="calories"
+            amount={draft.move.amount}
+            cadence={draft.move.cadence}
+            onAmount={(amount) => setDraft((current) => ({ ...current, move: { ...current.move, amount } }))}
+            onCadence={(cadence) =>
+              setDraft((current) => ({
+                ...current,
+                move: {
+                  cadence,
+                  amount: formatConvertedAmount(
+                    convertGoalAmount(draftAmount(current.move.amount, goals.move.amount), current.move.cadence, cadence),
+                    'move',
+                  ),
+                },
+              }))
+            }
+          />
+          <GoalField
+            fieldKey="exercise"
+            label="Exercise"
+            unit="minutes"
+            amount={draft.exercise.amount}
+            cadence={draft.exercise.cadence}
+            hint={exerciseHint}
+            onAmount={(amount) =>
+              setDraft((current) => ({ ...current, exercise: { ...current.exercise, amount } }))
+            }
+            onCadence={(cadence) =>
+              setDraft((current) => ({
+                ...current,
+                exercise: {
+                  cadence,
+                  amount: formatConvertedAmount(
+                    convertGoalAmount(
+                      draftAmount(current.exercise.amount, goals.exercise.amount),
+                      current.exercise.cadence,
+                      cadence,
+                    ),
+                    'exercise',
+                  ),
+                },
+              }))
+            }
+          />
+          <GoalField
+            fieldKey="stand"
+            label="Stand"
+            unit="hours"
+            amount={draft.stand.amount}
+            cadence={draft.stand.cadence}
+            onAmount={(amount) => setDraft((current) => ({ ...current, stand: { ...current.stand, amount } }))}
+            onCadence={(cadence) =>
+              setDraft((current) => ({
+                ...current,
+                stand: {
+                  cadence,
+                  amount: formatConvertedAmount(
+                    convertGoalAmount(
+                      draftAmount(current.stand.amount, goals.stand.amount),
+                      current.stand.cadence,
+                      cadence,
+                    ),
+                    'stand',
+                  ),
+                },
+              }))
+            }
+          />
+        </View>
+      </KeyboardFormShell>
     </View>
   );
 }
 
 function GoalField({
+  fieldKey,
   label,
+  unit,
   amount,
   cadence,
   hint,
   onAmount,
   onCadence,
 }: {
+  fieldKey: 'move' | 'exercise' | 'stand';
   label: string;
+  unit: string;
   amount: string;
   cadence: GoalCadence;
   hint?: string | null;
-  onAmount: (amount: number) => void;
+  onAmount: (amount: string) => void;
   onCadence: (cadence: GoalCadence) => void;
 }) {
   return (
-    <View style={{ gap: 6 }}>
-      <AppText style={{ fontWeight: '700', color: THEME.textPrimary }}>{label}</AppText>
+    <View
+      style={{
+        backgroundColor: THEME.background,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: THEME.border,
+        padding: 14,
+        gap: 10,
+      }}>
+      <AppText style={{ fontWeight: '800', fontSize: 16, color: THEME.textPrimary }}>{label}</AppText>
       {hint ? <AppText style={{ color: THEME.textMuted, fontSize: 13 }}>{hint}</AppText> : null}
-      <TextInput
+      <Input
+        name={`goal-${fieldKey}`}
         value={amount}
-        onChangeText={(text) => {
-          const next = Number(text.replace(/[^0-9.]/g, ''));
-          if (Number.isFinite(next)) {
-            onAmount(next);
-          }
-        }}
+        onChangeText={(text) => onAmount(text.replace(/[^0-9.]/g, ''))}
         keyboardType="decimal-pad"
-        style={dateField}
+        autoCorrect={false}
+        accessibilityLabel={`${label} ${unit}`}
       />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        {(['daily', 'weekly', 'monthly'] as const).map((item) => (
-          <QuietFilter
-            key={item}
-            label={item === 'daily' ? 'Daily' : item === 'weekly' ? 'Weekly' : 'Monthly'}
-            on={cadence === item}
-            onPress={() => onCadence(item)}
-          />
-        ))}
+      <AppText style={{ color: THEME.textMuted, fontSize: 13 }}>{unit}</AppText>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {(['daily', 'weekly', 'monthly'] as const).map((item) => {
+          const on = cadence === item;
+          return (
+            <Pressable
+              key={item}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => onCadence(item)}
+              style={{
+                minHeight: 36,
+                paddingHorizontal: 12,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: on ? THEME.accent : THEME.border,
+                backgroundColor: on ? THEME.accentSoft : THEME.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <AppText style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: THEME.textPrimary }}>
+                {item === 'daily' ? 'Daily' : item === 'weekly' ? 'Weekly' : 'Monthly'}
+              </AppText>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );

@@ -112,7 +112,23 @@ describe('profileSetupSchema — Physical Details are optional', () => {
         tos_accepted_at: '2026-09-07T00:00:00.000Z',
         privacy_accepted_at: '2026-09-07T00:00:00.000Z',
         skill_attestation_at: '2026-09-07T00:00:00.000Z',
+        tos_version: '2026-12-28',
+        privacy_version: '2026-12-28',
       } as Parameters<typeof isProfileComplete>[0]),
     ).toBe(true);
+  });
+
+  it('sends a named account back to legal when the saved Terms version is older', () => {
+    expect(
+      isProfileComplete({
+        display_name: 'Daniel',
+        username: 'danielh',
+        tos_accepted_at: '2026-09-07T00:00:00.000Z',
+        privacy_accepted_at: '2026-09-07T00:00:00.000Z',
+        skill_attestation_at: '2026-09-07T00:00:00.000Z',
+        tos_version: '2026-09-07',
+        privacy_version: '2026-12-28',
+      } as Parameters<typeof isProfileComplete>[0]),
+    ).toBe(false);
   });
 });

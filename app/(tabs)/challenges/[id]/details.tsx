@@ -4,6 +4,7 @@ import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode 
 import { Dimensions, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CoverCropHost } from '@/components/challenge/create/ChallengeCoverCrop';
 import { ChallengePhotoField } from '@/components/challenge/create/ChallengePhotoField';
 import { HeartRateMinutesRow } from '@/components/challenge/create/ExtraTasksEditor';
 import { LocationPlacePicker } from '@/components/challenge/LocationPlacePicker';
@@ -281,6 +282,7 @@ function OfficialDetailsForm() {
   const descriptionLines = descriptionGrowMaxLines(Dimensions.get('window').height);
 
   return (
+    <CoverCropHost>
     <KeyboardFormShell
       padded
       protectFieldFocus
@@ -461,6 +463,7 @@ function OfficialDetailsForm() {
         </View>
         </View>
     </KeyboardFormShell>
+    </CoverCropHost>
   );
 }
 

@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack } from 'expo-router';
@@ -142,6 +142,50 @@ export function AuthEmailButton({
           Continue with Email
         </AppText>
       </LinearGradient>
+    </Pressable>
+  );
+}
+
+export function AuthAppleButton({
+  onPress,
+  disabled,
+  loading,
+}: {
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
+  if (Platform.OS !== 'ios') {
+    return null;
+  }
+  const isDisabled = Boolean(disabled || loading);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Sign in with Apple"
+      accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={{
+        minHeight: 56,
+        borderRadius: 100,
+        backgroundColor: '#000000',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'row',
+        gap: 10,
+        opacity: isDisabled ? 0.38 : 1,
+      }}>
+      {loading ? (
+        <ActivityIndicator color="#FFFFFF" />
+      ) : (
+        <>
+          <AppleMark />
+          <AppText className="text-[16px] font-semibold" style={{ color: '#FFFFFF' }}>
+            Sign in with Apple
+          </AppText>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -292,6 +336,19 @@ function EnvelopeIcon() {
       <Svg width={18} height={18} viewBox="0 0 24 24" focusable={false}>
         <Rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
         <Path d="M4 7l8 6 8-6" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
+      </Svg>
+    </View>
+  );
+}
+
+function AppleMark() {
+  return (
+    <View accessible={false} importantForAccessibility="no" pointerEvents="none">
+      <Svg width={16} height={18} viewBox="0 0 16 18" focusable={false}>
+        <Path
+          d="M12.7 9.5c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.7 0-1.7-.7-2.8-.7-1.4 0-2.8.9-3.5 2.2-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7s1.7.7 2.8.7c1.2 0 1.9-1 2.6-2 .8-1.2 1.2-2.3 1.2-2.4-.1 0-2.3-.9-2.6-3.7ZM10.6 3.4c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.6.6-1.1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2Z"
+          fill="#FFFFFF"
+        />
       </Svg>
     </View>
   );

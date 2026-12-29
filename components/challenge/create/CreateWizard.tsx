@@ -5,6 +5,7 @@ import { Controller, useForm, type FieldPath } from 'react-hook-form';
 import { BackHandler, Dimensions, Keyboard, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CoverCropHost } from '@/components/challenge/create/ChallengeCoverCrop';
 import { ChallengePhotoField } from '@/components/challenge/create/ChallengePhotoField';
 import { DateTimeField } from '@/components/challenge/create/DateTimeField';
 import { HostRigorField } from '@/components/challenge/create/HostRigorField';
@@ -1611,6 +1612,7 @@ export function CreateWizard({ embedded = false }: { embedded?: boolean }) {
           });
         },
       }}>
+    <CoverCropHost>
     <ChallengeNotesProvider>
     <TourAnchor id="tour-create" style={{ flex: 1 }}>
     <View
@@ -2022,6 +2024,7 @@ export function CreateWizard({ embedded = false }: { embedded?: boolean }) {
       </View>
     </TourAnchor>
     </ChallengeNotesProvider>
+    </CoverCropHost>
     </KeyboardFormContext.Provider>
   );
 

@@ -498,7 +498,12 @@ class HealthConnectProvider implements HealthProvider {
           const start = Date.parse(String(row.startTime ?? ''));
           const end = Date.parse(String(row.endTime ?? ''));
           if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
-            points.push({ at: String(row.startTime), value: (end - start) / 60000, kind: 'exerciseMin' });
+            // Health Connect session length is minutes. The Exercise ring must not divide this by 60.
+            points.push({
+              at: String(row.startTime),
+              value: healthConnectExerciseMinutes(start, end),
+              kind: 'exerciseMin',
+            });
           }
         }
       }
@@ -544,6 +549,11 @@ class HealthConnectProvider implements HealthProvider {
       return [];
     }
   }
+}
+
+/** Session length in minutes. Health Connect never stores Exercise as HealthKit seconds. */
+export function healthConnectExerciseMinutes(startMs: number, endMs: number): number {
+  return (endMs - startMs) / 60000;
 }
 
 function mapSession(

@@ -7,17 +7,19 @@ import { isFitnessShapedChallenge } from '@/lib/health/fitnessShaped';
 import { formatHealthDuration } from '@/lib/health/proofSummary';
 import { rankHealthWorkouts } from '@/lib/health/match';
 import { notifyForgotToBegin } from '@/lib/health/localNudges';
-import { challengeHealthWindow, meetsMinMinutes } from '@/lib/health/period';
+import { challengeHealthWindow, meetsMinMinutes, workoutOverlapsPeriod } from '@/lib/health/period';
 import {
   dismissHealthWorkout,
   fetchBeginNotifiedProviderWorkoutIds,
   fetchDismissedProviderWorkoutIds,
   fetchLatestWorkoutStart,
-  fetchUsedProviderWorkoutIds,
+  fetchWorkoutPlacements,
   markHealthWorkoutBeginNotified,
 } from '@/lib/health/remote';
 import { syncNewHealthWorkouts } from '@/lib/health/sync';
+import { phoneCalendarZone, workoutOnPhoneDay } from '@/lib/health/workoutPromptDay';
 import { workoutPromptTargets, type PromptCandidate } from '@/lib/health/workoutPromptTargets';
+import { proofUniquenessFamily, sameTierWorkoutBlock } from '@/lib/proofUniqueness';
 import type { GateWorkout } from '@/lib/health/workoutProofGate';
 import { getHealthProvider, type HealthWorkout } from '@/services/health';
 import {
@@ -127,50 +129,78 @@ export function useHealthLogPrompt() {
         byId.set(row.providerWorkoutId, row);
       }
       const ranged = [...byId.values()];
-      const [used, dismissedRemote, dismissedLocal, notifiedRemote, notifiedLocal] = await Promise.all([
-        fetchUsedProviderWorkoutIds(user.id),
+      const [placements, dismissedRemote, dismissedLocal, notifiedRemote, notifiedLocal] = await Promise.all([
+        fetchWorkoutPlacements(user.id).catch(() => new Map()),
         fetchDismissedProviderWorkoutIds(user.id),
         readDismissedWorkoutIds(),
         fetchBeginNotifiedProviderWorkoutIds(user.id).catch(() => new Set<string>()),
         readBeginNotifiedWorkoutIds(),
       ]);
-      const skip = new Set([...used, ...dismissedRemote, ...dismissedLocal]);
+      const skip = new Set([...dismissedRemote, ...dismissedLocal]);
+      const now = new Date();
+      const zone = phoneCalendarZone();
+      const todayRows = ranged.filter(
+        (row) => !skip.has(row.providerWorkoutId) && workoutOnPhoneDay(row.startedAt, now, zone),
+      );
       const lastStarts = await Promise.all(
         open.map(({ challenge }) =>
           fetchLatestWorkoutStart(user.id, challenge.id).catch(() => null),
         ),
       );
 
-      // One row per challenge that actually has a workout it would accept.
-      const matches = open
-        .map(({ challenge, period }, index) => {
-          const ranked = rankHealthWorkouts(ranged, {
-            period,
-            minMinutes: challenge.min_minutes,
-            usedIds: skip,
-            preferStartedAfter: lastStarts[index],
-          }).filter((row) => meetsMinMinutes(row.durationSec, challenge.min_minutes));
-          return { challenge, workout: ranked[0] ?? null };
-        })
-        .filter((row): row is { challenge: LoggableChallenge; workout: HealthWorkout } =>
-          Boolean(row.workout),
+      const accepts = (
+        challenge: LoggableChallenge,
+        period: { from: Date; to: Date },
+        workout: HealthWorkout,
+        preferStartedAfter: Date | string | null,
+      ) => {
+        if (!workoutOverlapsPeriod(workout, period)) {
+          return false;
+        }
+        if (!meetsMinMinutes(workout.durationSec, challenge.min_minutes)) {
+          return false;
+        }
+        const blocked = sameTierWorkoutBlock(
+          proofUniquenessFamily(challenge),
+          placements.get(workout.providerWorkoutId) ?? [],
         );
+        if (blocked) {
+          return false;
+        }
+        const ranked = rankHealthWorkouts([workout], {
+          period,
+          minMinutes: challenge.min_minutes,
+          keepUsed: true,
+          preferStartedAfter,
+        });
+        return ranked.length > 0;
+      };
 
-      if (matches.length === 0) {
-        setWorkout(null);
-        setTargets([]);
-        return;
+      // Newest same-day workout that still has at least one live challenge with an open slot.
+      const todayRanked = [...todayRows].sort((a, b) => (a.endedAt < b.endedAt ? 1 : -1));
+      let next: HealthWorkout | null = null;
+      let targets: ReturnType<typeof workoutPromptTargets> = [];
+      for (const workout of todayRanked) {
+        const candidates = open
+          .filter(({ challenge, period }, index) => accepts(challenge, period, workout, lastStarts[index]))
+          .map(({ challenge }) => challenge);
+        if (candidates.length === 0) {
+          continue;
+        }
+        const nextTargets = workoutPromptTargets({
+          workouts: [toGateWorkout(workout)],
+          candidates: candidates.map((row) => asPromptCandidate(row)),
+          now,
+        });
+        if (nextTargets.length === 0) {
+          continue;
+        }
+        next = workout;
+        targets = nextTargets;
+        break;
       }
 
-      // The prompt speaks about one workout. Offer the best one, then name every fitness challenge
-      // that would take it — never a challenge that would not.
-      const next = matches[0].workout;
-      const offered = matches.filter((row) => row.workout.providerWorkoutId === next.providerWorkoutId);
-      const targets = workoutPromptTargets({
-        workouts: [toGateWorkout(next)],
-        candidates: offered.map((row) => asPromptCandidate(row.challenge)),
-      });
-      if (targets.length === 0) {
+      if (!next || targets.length === 0) {
         setWorkout(null);
         setTargets([]);
         return;
@@ -191,7 +221,7 @@ export function useHealthLogPrompt() {
       }
       await notifyForgotToBegin({
         challengeId: targets[0].challengeId,
-        duration: formatHealthDuration(next.durationSec),
+        duration: formatHealthDuration(next.durationSec) ?? '',
         activity: next.activityLabel,
       });
     } catch {

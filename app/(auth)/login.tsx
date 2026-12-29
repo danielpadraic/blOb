@@ -6,6 +6,7 @@ import { Platform, Pressable, View } from 'react-native';
 
 import {
   AuthBackButton,
+  AuthAppleButton,
   AuthEmailButton,
   AuthGateIntro,
   AuthGoogleButton,
@@ -41,7 +42,7 @@ function isStickyConfiguredBanner(text: string): boolean {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { signIn, signInWithGoogle, oauthLoading } = useAuth();
+  const { signIn, signInWithGoogle, signInWithApple, oauthLoading } = useAuth();
   const { authError, email, inbox } = useLocalSearchParams<{
     authError?: string | string[];
     email?: string | string[];
@@ -140,6 +141,19 @@ export default function LoginScreen() {
         error,
         payload: googleAuthErrorPayload(error),
       });
+      setFormError(getAuthFormMessage(error));
+    }
+  }
+
+  async function runApple() {
+    setFormError(null);
+    try {
+      await signInWithApple();
+    } catch (error) {
+      if (isAuthCancelled(error)) {
+        return;
+      }
+      reportAppError({ route: 'auth/login-apple', error });
       setFormError(getAuthFormMessage(error));
     }
   }
@@ -247,6 +261,11 @@ export default function LoginScreen() {
                 setFormError(null);
                 setEmailStep(true);
               }}
+            />
+            <AuthAppleButton
+              disabled={isSubmitting || oauthLoading}
+              loading={oauthLoading}
+              onPress={() => void runApple()}
             />
             <AuthGoogleButton
               disabled={isSubmitting || oauthLoading}

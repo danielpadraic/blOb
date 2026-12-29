@@ -2,6 +2,17 @@ export const LEGAL_TOS_VERSION = '2026-12-28';
 export const LEGAL_PRIVACY_VERSION = '2026-12-28';
 export const LEGAL_UPDATED_LABEL = 'Last updated December 28, 2026';
 
+/** True only when the saved Terms and Privacy versions match the documents on screen. */
+export function legalVersionsMatch(
+  tosVersion?: string | null,
+  privacyVersion?: string | null,
+): boolean {
+  return (
+    String(tosVersion ?? '').trim() === LEGAL_TOS_VERSION &&
+    String(privacyVersion ?? '').trim() === LEGAL_PRIVACY_VERSION
+  );
+}
+
 export type LegalDocId = 'terms' | 'privacy';
 
 export type LegalSection = {

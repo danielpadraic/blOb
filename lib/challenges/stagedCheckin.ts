@@ -3,6 +3,7 @@ import {
   saveCheckinProofWithClient,
   saveCheckinMetricValuesWithClient,
   submitCheckinWithClient,
+  submitOfficialCoinCheckinDayWithClient,
   submitOfficialCoinCheckinWithClient,
   parseChallengeCheckin,
 } from '@/lib/checkin/rpc';
@@ -112,13 +113,16 @@ export async function editHonorCheckinIncrement(input: {
 export async function submitCheckin(
   challengeId: string,
   forUserId?: string | null,
-  opts?: { officialCoin?: boolean },
+  opts?: { officialCoin?: boolean; periodKey?: string | null },
 ) {
   try {
     logCheckinPhase('submit', 'start');
-    const parsed = opts?.officialCoin
-      ? await submitOfficialCoinCheckinWithClient(supabase as never, challengeId)
-      : await submitCheckinWithClient(supabase as never, challengeId, forUserId);
+    const periodKey = String(opts?.periodKey ?? '').trim();
+    const parsed = opts?.officialCoin && periodKey
+      ? await submitOfficialCoinCheckinDayWithClient(supabase as never, challengeId, periodKey)
+      : opts?.officialCoin
+        ? await submitOfficialCoinCheckinWithClient(supabase as never, challengeId)
+        : await submitCheckinWithClient(supabase as never, challengeId, forUserId);
     logCheckinPhase('submit', parsed?.id ? 'ok' : 'empty');
     requestPushAfterValue();
     return parsed;

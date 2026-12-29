@@ -219,6 +219,22 @@ export function scaledRingGoal(input: {
   return ((amount * 12) / 365) * custom;
 }
 
+/** Restate a saved goal when the editor cadence changes. Week = ×7, day = ÷7, month = ×52/12. */
+export function convertGoalAmount(amount: number, from: GoalCadence, to: GoalCadence): number {
+  const value = Number(amount);
+  if (!Number.isFinite(value) || value <= 0 || from === to) {
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+  const weekly = from === 'daily' ? value * 7 : from === 'weekly' ? value : (value * 12) / 52;
+  if (to === 'daily') {
+    return weekly / 7;
+  }
+  if (to === 'weekly') {
+    return weekly;
+  }
+  return (weekly * 52) / 12;
+}
+
 export function ringProgress(value: number, goal: number): number {
   if (!Number.isFinite(value) || value <= 0 || !Number.isFinite(goal) || goal <= 0) {
     return 0;
@@ -227,12 +243,16 @@ export function ringProgress(value: number, goal: number): number {
 }
 
 /**
- * Minutes for one day. HealthKit sometimes returns that same span in seconds.
+ * Minutes for one day. HealthKit / stored-seconds sources sometimes keep that span in seconds.
+ * Health Connect already writes minutes, so a long session must stay minutes.
  * A day still cannot exceed 1,440 minutes. Lift time is not added here.
  */
-export function exerciseDayMinutes(raw: unknown): number {
+export function exerciseDayMinutes(
+  raw: unknown,
+  source?: 'apple_health' | 'health_connect' | null,
+): number {
   let minutes = positiveNumber(raw) ?? 0;
-  if (minutes > 300) {
+  if (source !== 'health_connect' && minutes > 300) {
     minutes = minutes / 60;
   }
   return Math.min(24 * 60, minutes);
@@ -265,7 +285,7 @@ export function ringTotals(
     seen.add(day.day);
     const active = positiveNumber(day.moveKcal) ?? positiveNumber(day.calories) ?? 0;
     move += active;
-    const health = exerciseDayMinutes(day.exerciseMin);
+    const health = exerciseDayMinutes(day.exerciseMin, day.provider);
     exercise += Math.max(health, trainedDayMinutes(trainedMinutes, day.day));
     stand += Math.min(24, positiveNumber(day.standHours) ?? 0);
   }

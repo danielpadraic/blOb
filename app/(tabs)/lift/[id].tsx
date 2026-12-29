@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+import { AppState, Keyboard, Platform, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,6 +34,9 @@ import {
   useSaveLiftSession,
   useShareLiftSession,
 } from '@/hooks/useLift';
+import { useOpenLiftConflict } from '@/hooks/useOpenLiftConflict';
+import { OpenLiftConflictSheet } from '@/components/lift/OpenLiftConflictSheet';
+import { isOpenLiftConflictError } from '@/lib/lift/openConflictError';
 import { canCompleteSession, firstLeftoverTarget, sessionWeightMoved } from '@/lib/lift/complete';
 import { isWideDashboardWindow } from '@/lib/dashboard/wide';
 import { liftLoggingClosedPad } from '@/lib/lift/footerPad';
@@ -135,6 +138,7 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
   const loaded = useLiftSession(id);
   const customs = useCustomExercises();
   const save = useSaveLiftSession();
+  const conflict = useOpenLiftConflict();
   const createCustom = useCreateCustomExercise();
   const remove = useDeleteLiftSession();
   const share = useShareLiftSession();
@@ -167,6 +171,7 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
     kind: 'cardio' | 'rest';
     muscle: MuscleKey;
     methodId?: string | null;
+    replaceKey?: string | null;
   } | null>(null);
   // True only for the explicit Save press. Autosave must never touch the button, or it blinks
   // between "Save session" and "Saving…" on every keystroke.
@@ -254,7 +259,9 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
         })
         .catch((caught) => {
           dirty.current = true;
-          scheduleRetry();
+          if (!isOpenLiftConflictError(caught)) {
+            scheduleRetry();
+          }
           throw caught;
         });
       saveChain.current = run;
@@ -265,16 +272,21 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
 
   const persist = useCallback(
     async (next: LiftSessionDraft, completed?: boolean) => {
+      Keyboard.dismiss();
       try {
         await writeDraft(next, completed);
         setError(null);
         return true;
       } catch (caught) {
+        if (isOpenLiftConflictError(caught)) {
+          void conflict.guard(() => writeDraft(next, completed));
+          return false;
+        }
         setError(caught instanceof Error ? caught.message : 'Could not save that lift.');
         return false;
       }
     },
-    [writeDraft],
+    [conflict.guard, writeDraft],
   );
 
   // Debounced autosave. A failed save leaves `dirty` set and bumps `retryTick`, which re-runs this.
@@ -307,6 +319,7 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
   // through a ref because its identity changes on every state tick, and this must run only on
   // unmount — not every time a save starts or finishes.
   const flush = useCallback(() => {
+    Keyboard.dismiss();
     const pending = draftRef.current;
     if (pending && dirty.current && !pending.completedAt) {
       void writeDraft(pending).catch(() => undefined);
@@ -437,8 +450,23 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
   }
 
   function onAddTimedRow(result: TimedRowResult) {
+    const replaceKey = timedSheet?.replaceKey ?? null;
     setTimedSheet(null);
     setRosterScroll((tick) => tick + 1);
+    if (replaceKey) {
+      edit((current) =>
+        updateTimedRow(current, replaceKey, {
+          name:
+            result.kind === 'rest'
+              ? 'Rest'
+              : ((cardioMethods.data ?? []).find((row) => row.id === result.cardioMethod)?.name ??
+                'Cardio'),
+          cardioMethod: result.cardioMethod,
+          cardioCustomName: result.cardioCustomName,
+        }),
+      );
+      return;
+    }
     edit((current) =>
       addTimedRow(current, {
         kind: result.kind,
@@ -996,7 +1024,12 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
                         edit((current) => updateTimedRow(current, exercise.key, { intensity: value }))
                       }
                       onChangeMethod={() =>
-                        setTimedSheet({ kind: 'cardio', muscle: exercise.muscleKey })
+                        setTimedSheet({
+                          kind: 'cardio',
+                          muscle: exercise.muscleKey,
+                          methodId: exercise.cardioMethod,
+                          replaceKey: exercise.key,
+                        })
                       }
                       onChangeRounds={(rounds) =>
                         edit((current) => updateTimedRow(current, exercise.key, { rounds }))
@@ -1123,6 +1156,7 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
         muscle={timedSheet?.muscle ?? draft.muscleKeys[0] ?? 'cardio'}
         methods={cardioMethods.data ?? []}
         initialMethodId={timedSheet?.methodId ?? null}
+        editing={Boolean(timedSheet?.replaceKey)}
         onClose={() => setTimedSheet(null)}
         onSubmit={onAddTimedRow}
       />
@@ -1165,6 +1199,8 @@ function LiftSessionInner({ id, fromHistory }: { id: string; fromHistory: boolea
         }}
         onAddToCheckin={onAddToCheckin}
       />
+
+      <OpenLiftConflictSheet {...conflict.sheetProps} />
 
       {Platform.OS === 'ios' ? (
         <LiftHealthKitSheet

@@ -7,6 +7,8 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { useImportLiftSession, useLiftSession, useLiftUnit, useSaveLiftSession } from '@/hooks/useLift';
+import { useOpenLiftConflict } from '@/hooks/useOpenLiftConflict';
+import { OpenLiftConflictSheet } from '@/components/lift/OpenLiftConflictSheet';
 import { copy } from '@/lib/copy';
 import { formatMassLabel } from '@/lib/lift/massUnit';
 import { buildRecap } from '@/lib/lift/recap';
@@ -44,6 +46,7 @@ export function LiftSessionSheet({
   const live = useLiftSession(visible ? sessionId : null);
   const importSession = useImportLiftSession();
   const save = useSaveLiftSession();
+  const conflict = useOpenLiftConflict();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -68,9 +71,11 @@ export function LiftSessionSheet({
         numbers: 'keep',
         unit: draft.unit ?? unit,
       });
-      await save.mutateAsync({ draft: copyDraft });
-      onAdded?.();
-      onClose();
+      await conflict.guard(async () => {
+        await save.mutateAsync({ draft: copyDraft });
+        onAdded?.();
+        onClose();
+      });
     } catch (caught) {
       setError(getErrorMessage(caught) || 'Could not add that session.');
     } finally {
@@ -94,7 +99,7 @@ export function LiftSessionSheet({
         }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
           <AppText style={{ fontSize: 18, fontWeight: '800', color: THEME.textPrimary }}>
-            {recap?.title || sessionTitle(draft) || 'Lift'}
+            {recap?.title || (draft ? sessionTitle(draft) : 'Lift')}
           </AppText>
           {credit && !mine ? (
             <AppText style={{ marginTop: 4, fontSize: 13, fontWeight: '700', color: THEME.accent }}>
@@ -169,6 +174,7 @@ export function LiftSessionSheet({
           </View>
         </View>
       </View>
+      <OpenLiftConflictSheet {...conflict.sheetProps} />
     </ChromeOverlay>
   );
 }

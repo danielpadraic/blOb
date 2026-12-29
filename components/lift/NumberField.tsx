@@ -11,7 +11,8 @@ import { THEME } from '@/lib/theme';
  * − / value / + for one number on a set row.
  *
  * The field keeps its own text while it is being typed in, so "135." is not thrown away mid-keystroke.
- * The committed value is only ever what the caller's clamp returns on blur.
+ * Each keystroke also commits, so autosave, Save, Complete, and a background flush see the typed
+ * number even if the field never blurs. Blur still commits the same text.
  */
 
 const BUTTON_WIDTH = 34;
@@ -84,7 +85,10 @@ export function NumberField({
         value={text}
         editable={editable}
         autoFocus={autoFocus}
-        onChangeText={setText}
+        onChangeText={(next) => {
+          setText(next);
+          onCommit(next);
+        }}
         onFocus={() => {
           focused.current = true;
         }}

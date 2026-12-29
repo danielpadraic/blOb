@@ -44,11 +44,10 @@ import { boardQuantityProgress } from '@/lib/board/quantity';
 import { usesQuantityScoring } from '@/lib/challengeExperience';
 import {
   isOfficialCoinChallenge,
-  OFFICIAL_BOARD_TABS,
   OFFICIAL_COIN_TZ,
-  OFFICIAL_FITNESS_TITLE,
 } from '@/lib/officialCoin';
-import { officialBoardDayComplete } from '@/lib/checkin/officialDay';
+import { officialBoardDaySubmitted } from '@/lib/checkin/officialDay';
+import { dashboardOfficialLiveChallenge } from '@/lib/dashboard/liveChallenges';
 import { parseChallengeProofs } from '@/lib/challengeProofs';
 import { challengeHasDailyCheckinDuty } from '@/lib/missDuty';
 import { supabase } from '@/lib/supabase';
@@ -488,7 +487,9 @@ export function useFitnessDashboard(range: DashboardRange, custom: CustomRange |
       const [checkins, badges, names, ledger, progress, workouts, body, liftRows] = await Promise.all([
         supabase
           .from('challenge_checkins')
-          .select('id, challenge_id, period_key, proof_parts')
+          .select(
+            'id, challenge_id, period_key, proof_parts, status, submitted_at, pre_selfie_url, post_selfie_url, hr_monitor_url, health_workout_id',
+          )
           .eq('user_id', userId)
           .gte('period_key', start)
           .order('period_key', { ascending: false })
@@ -631,6 +632,12 @@ export function useFitnessDashboard(range: DashboardRange, custom: CustomRange |
           challenge_id: string;
           period_key: string;
           proof_parts: unknown;
+          status: string | null;
+          submitted_at: string | null;
+          pre_selfie_url: string | null;
+          post_selfie_url: string | null;
+          hr_monitor_url: string | null;
+          health_workout_id: string | null;
         }>,
         workouts: [...storedWorkouts, ...live],
         bodyDays,
@@ -645,25 +652,12 @@ export function useFitnessDashboard(range: DashboardRange, custom: CustomRange |
   });
 
   const challenges: DashboardChallengeBar[] = [];
-  if (coin.status.weekly?.joined && coin.status.weekly.daysLogged > 0) {
-    challenges.push({
-      id: coin.status.weekly.challenge.id,
-      title: `${OFFICIAL_FITNESS_TITLE} · ${OFFICIAL_BOARD_TABS.week}`,
-      line: `${coin.status.weekly.daysLogged} of ${coin.status.weekly.allowedDays}`,
-      progress: coin.status.weekly.allowedDays
-        ? coin.status.weekly.daysLogged / coin.status.weekly.allowedDays
-        : 0,
-    });
-  }
-  if (coin.status.monthly?.joined && coin.status.monthly.daysLogged > 0) {
-    challenges.push({
-      id: coin.status.monthly.challenge.id,
-      title: `${OFFICIAL_FITNESS_TITLE} · ${OFFICIAL_BOARD_TABS.month}`,
-      line: `${coin.status.monthly.daysLogged} of ${coin.status.monthly.allowedDays}`,
-      progress: coin.status.monthly.allowedDays
-        ? coin.status.monthly.daysLogged / coin.status.monthly.allowedDays
-        : 0,
-    });
+  const officialLive = dashboardOfficialLiveChallenge({
+    weekly: coin.status.weekly,
+    monthly: coin.status.monthly,
+  });
+  if (officialLive) {
+    challenges.push(officialLive);
   }
   for (const row of loggable.data ?? []) {
     if (isOfficialCoinChallenge(row)) {
@@ -729,7 +723,7 @@ export function useFitnessDashboard(range: DashboardRange, custom: CustomRange |
         return;
       }
       const complete = extra.data.checkins
-        .filter((item) => item.challenge_id === row.id && officialBoardDayComplete(row, item))
+        .filter((item) => item.challenge_id === row.id && officialBoardDaySubmitted(row, item))
         .map((item) => item.period_key);
       seen.add(row.id);
       calendarDuties.push({ ...bounds, complete });

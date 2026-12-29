@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 
 import {
+  hrProofPartReady,
   isPreWorkoutProof,
   isPostWorkoutProof,
   proofDistanceMeters,
@@ -164,6 +165,14 @@ export function workoutAttachBlockReason(
  * Separate from workoutAttachBlockReason on purpose: this line explains why intensity could not be
  * verified, and must never read as a refusal.
  */
+/** Screenshot / OCR numbers must clear the same floor as a Health attach. */
+export function healthProofMeetsHrFloor(
+  health: CheckinHealthProof | null | undefined,
+  proof?: ChallengeProof | null,
+): boolean {
+  return hrProofPartReady(proof ?? { method: 'hr', minutes: 30 }, { method: 'hr', health: health ?? null });
+}
+
 export function workoutAttachNote(
   workout: Pick<HealthWorkout, 'hrAvg' | 'hrMax'>,
   rules: HealthAttachRules,

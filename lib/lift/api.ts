@@ -10,6 +10,7 @@ import {
   sessionPreview,
   sessionTitle,
 } from '@/lib/lift/session';
+import { OpenLiftConflictError } from '@/lib/lift/openConflictError';
 import type {
   LiftCardioMethod,
   LiftCustomExerciseRow,
@@ -375,6 +376,14 @@ export async function saveLiftSession(
   options?: { completed?: boolean; healthkitWorkoutUuid?: string | null },
 ): Promise<string> {
   const completed = options?.completed ?? Boolean(draft.completedAt);
+  // A second open save used to Complete the other row in SQL. Stop here so the screen can ask
+  // Complete or discard, then run the same leftover check and weight-moved as the Complete button.
+  if (!completed) {
+    const open = await fetchOpenLiftSession();
+    if (open && open.id !== draft.id) {
+      throw new OpenLiftConflictError(open);
+    }
+  }
   const { data, error } = await supabase.rpc('save_lift_session', {
     p_id: draft.id,
     p_title: sessionTitle(draft),

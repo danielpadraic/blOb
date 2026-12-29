@@ -169,11 +169,11 @@ describe('complete profile row — optional Physical Details', () => {
     expect(profileSetupNamesPersisted({ username: 'danielh', display_name: '' })).toBe(false);
   });
 
-  it('leaves setup when metrics fail after names persist, but not when the username is taken', () => {
+  it('stays on setup when metrics fail after names persist, and when the username is taken', () => {
     const metricsDenied = { code: '42501', message: 'permission denied for column body_fat_pct' };
     expect(
       shouldCompleteSetupAfterWriteError({ namesPersisted: true, error: metricsDenied }),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       shouldCompleteSetupAfterWriteError({
         namesPersisted: true,
@@ -185,37 +185,39 @@ describe('complete profile row — optional Physical Details', () => {
     ).toBe(false);
   });
 
-  it('writes names first and still leaves setup when optional body columns fail', async () => {
+  it('writes names first and stays on setup when optional body columns fail', async () => {
     const calls: string[] = [];
-    await completeProfileWithRetries({
-      userId: 'user-1',
-      patch: {
-        username: 'danielh',
-        display_name: 'Daniel',
-        gender: 'male',
-        height_cm: 180,
-        current_weight: 80,
-        body_fat_pct: 11,
-        body_metrics_completed_at: '2026-09-11T00:00:00.000Z',
-        fitness_profile: { preferred_units: 'imperial' },
-        motivation_tone: 'gentle',
-      },
-      writeNames: async (input) => {
-        calls.push('names');
-        expect(input).toEqual({
+    await expect(
+      completeProfileWithRetries({
+        userId: 'user-1',
+        patch: {
           username: 'danielh',
           display_name: 'Daniel',
-          bio: null,
-        });
-        return { error: null, data: input };
-      },
-      writeOptional: async (row) => {
-        calls.push('optional');
-        expect(row).toHaveProperty('body_fat_pct');
-        return { error: { code: '42501', message: 'permission denied for column body_fat_pct' } };
-      },
-      readNames: async () => ({ username: 'danielh', display_name: 'Daniel' }),
-    });
+          gender: 'male',
+          height_cm: 180,
+          current_weight: 80,
+          body_fat_pct: 11,
+          body_metrics_completed_at: '2026-09-11T00:00:00.000Z',
+          fitness_profile: { preferred_units: 'imperial' },
+          motivation_tone: 'gentle',
+        },
+        writeNames: async (input) => {
+          calls.push('names');
+          expect(input).toEqual({
+            username: 'danielh',
+            display_name: 'Daniel',
+            bio: null,
+          });
+          return { error: null, data: input };
+        },
+        writeOptional: async (row) => {
+          calls.push('optional');
+          expect(row).toHaveProperty('body_fat_pct');
+          return { error: { code: '42501', message: 'permission denied for column body_fat_pct' } };
+        },
+        readNames: async () => ({ username: 'danielh', display_name: 'Daniel' }),
+      }),
+    ).rejects.toThrow();
     expect(calls).toEqual(['names', 'optional']);
     expect(namesOnlyProfileUpsertRow('user-1', { username: 'danielh', display_name: 'Daniel' })).toEqual({
       id: 'user-1',

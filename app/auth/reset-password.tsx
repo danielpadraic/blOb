@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Redirect, useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,9 +12,10 @@ import { Input } from '@/components/ui/Input';
 import { KeyboardFormShell } from '@/components/ui/KeyboardFormShell';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/hooks/useAuth';
+import { useMyProfile } from '@/hooks/useProfile';
 import { reportAppError } from '@/lib/appErrors';
+import { postAuthLandingHref } from '@/lib/authRedirect';
 import { copy } from '@/lib/copy';
-import { POST_LOGIN_HREF } from '@/lib/routes';
 import { THEME } from '@/lib/theme';
 import { getPasswordUpdateMessage } from '@/utils/errors';
 import { setPasswordSchema, type SetPasswordValues } from '@/utils/validators';
@@ -22,9 +23,20 @@ import { setPasswordSchema, type SetPasswordValues } from '@/utils/validators';
 export default function ResetPasswordScreen() {
   const router = useRouter();
   const { session, isLoading, isPasswordRecovery, updatePassword, finishPasswordRecovery } = useAuth();
+  const { path } = useMyProfile();
+  const landingHref = postAuthLandingHref(path === 'boot' ? 'setup' : path);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [waitedForSession, setWaitedForSession] = useState(false);
+  const pendingLand = useRef(false);
+
+  useEffect(() => {
+    if (!pendingLand.current || path === 'boot') {
+      return;
+    }
+    pendingLand.current = false;
+    router.replace(postAuthLandingHref(path) as Href);
+  }, [path, router]);
 
   useEffect(() => {
     if (session || !isPasswordRecovery) {
@@ -76,7 +88,14 @@ export default function ResetPasswordScreen() {
   }
 
   if (!isPasswordRecovery && !notice) {
-    return <Redirect href={POST_LOGIN_HREF} />;
+    if (path === 'boot') {
+      return (
+        <Screen>
+          <MascotState kind="loading" title={copy('auth.signingIn')} />
+        </Screen>
+      );
+    }
+    return <Redirect href={landingHref as Href} />;
   }
 
   const onSubmit = handleSubmit(async (values) => {
@@ -86,7 +105,11 @@ export default function ResetPasswordScreen() {
       setNotice(copy('account.passwordUpdated'));
       finishPasswordRecovery();
       Alert.alert(copy('account.passwordUpdated'));
-      router.replace(POST_LOGIN_HREF);
+      if (path === 'boot') {
+        pendingLand.current = true;
+        return;
+      }
+      router.replace(landingHref as Href);
     } catch (error) {
       reportAppError({ route: 'auth/reset-password', error });
       setFormError(getPasswordUpdateMessage(error));

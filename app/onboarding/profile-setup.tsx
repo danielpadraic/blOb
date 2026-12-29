@@ -294,29 +294,29 @@ export function ProfileSetupWizard() {
         setStep(1);
         return;
       }
-      const trainingOk = await trigger([...PROFILE_STEP_FIELDS[2]]);
-      if (!trainingOk) {
-        setStep(2);
-        return;
-      }
+    }
+    const trainingOk = await trigger([...PROFILE_STEP_FIELDS[2]]);
+    if (!trainingOk) {
+      setStep(2);
+      return;
+    }
 
-      if (mode === 'skipMetrics') {
-        const metricFields = [
-          'gender',
-          'height_cm',
-          'height_ft',
-          'height_in',
-          'current_weight',
-          'goal_weight',
-        ] as const;
-        for (const field of metricFields) {
-          setValue(field, '', { shouldValidate: false });
-        }
-      } else {
-        const metricsOk = await trigger([...PROFILE_STEP_FIELDS[3]]);
-        if (!metricsOk) {
-          return;
-        }
+    if (mode === 'skipMetrics') {
+      const metricFields = [
+        'gender',
+        'height_cm',
+        'height_ft',
+        'height_in',
+        'current_weight',
+        'goal_weight',
+      ] as const;
+      for (const field of metricFields) {
+        setValue(field, '', { shouldValidate: false });
+      }
+    } else {
+      const metricsOk = await trigger([...PROFILE_STEP_FIELDS[3]]);
+      if (!metricsOk) {
+        return;
       }
     }
 
@@ -345,7 +345,6 @@ export function ProfileSetupWizard() {
       values.gender === 'male' || values.gender === 'female' ? values.gender : null;
     const enteredMetrics =
       mode === 'full' &&
-      enteredGender != null &&
       enteredHeight &&
       Boolean(values.current_weight.trim());
 
@@ -368,7 +367,7 @@ export function ProfileSetupWizard() {
         phone: values.phone.trim() || null,
         ...(enteredMetrics
           ? {
-              gender: enteredGender,
+              ...(enteredGender ? { gender: enteredGender } : {}),
               height_cm: Number.isFinite(heightCm) ? heightCm : null,
               current_weight: Number.isFinite(weightKg) ? weightKg : null,
               goal_weight: goalKg,
@@ -413,7 +412,8 @@ export function ProfileSetupWizard() {
   }
 
   async function skipAccountDetails() {
-    await persistSetup('skipAccount');
+    setFormError(null);
+    setStep(2);
   }
 
   const handleLabel = usernameHandleLabel(username);

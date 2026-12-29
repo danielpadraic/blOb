@@ -1,8 +1,18 @@
-import { Modal, Pressable, View } from 'react-native';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
+import { ChromeOverlay } from '@/components/ui/ChromeOverlay';
 import { LOBBY_COVER_ASPECT } from '@/lib/lobbyCover';
 import { THEME } from '@/lib/theme';
 
@@ -14,17 +24,22 @@ type ChallengeCoverCropProps = {
   onConfirm: () => void;
 };
 
-export function ChallengeCoverCrop({ uri, busy, error, onCancel, onConfirm }: ChallengeCoverCropProps) {
+type CoverCropHostApi = {
+  setCrop: (next: ChallengeCoverCropProps | null) => void;
+};
+
+const CoverCropHostContext = createContext<CoverCropHostApi | null>(null);
+
+function CoverCropSheet({ uri, busy, error, onCancel, onConfirm }: ChallengeCoverCropProps) {
   const insets = useSafeAreaInsets();
   if (!uri) {
     return null;
   }
   return (
-    <Modal visible animationType="fade" transparent onRequestClose={onCancel}>
+    <ChromeOverlay visible onClose={busy ? undefined : onCancel} align="center" dim="heavy" fill zIndex={160}>
       <View
         style={{
           flex: 1,
-          backgroundColor: 'rgba(16,19,18,0.72)',
           paddingTop: insets.top + 16,
           paddingBottom: insets.bottom + 16,
           paddingHorizontal: 20,
@@ -84,6 +99,51 @@ export function ChallengeCoverCrop({ uri, busy, error, onCancel, onConfirm }: Ch
           </Pressable>
         </View>
       </View>
-    </Modal>
+    </ChromeOverlay>
   );
+}
+
+/** Lets the crop sheet sit on the create screen instead of inside the scrolling form. */
+export function CoverCropHost({ children }: { children: ReactNode }) {
+  const [crop, setCrop] = useState<ChallengeCoverCropProps | null>(null);
+  const api = useMemo(() => ({ setCrop }), []);
+  return (
+    <CoverCropHostContext.Provider value={api}>
+      <View style={{ flex: 1 }}>
+        {children}
+        {crop?.uri ? <CoverCropSheet {...crop} /> : null}
+      </View>
+    </CoverCropHostContext.Provider>
+  );
+}
+
+export function ChallengeCoverCrop({ uri, busy, error, onCancel, onConfirm }: ChallengeCoverCropProps) {
+  const host = useContext(CoverCropHostContext);
+  const cancelRef = useRef(onCancel);
+  const confirmRef = useRef(onConfirm);
+  cancelRef.current = onCancel;
+  confirmRef.current = onConfirm;
+
+  useEffect(() => {
+    if (!host) {
+      return undefined;
+    }
+    host.setCrop(
+      uri
+        ? {
+            uri,
+            busy,
+            error,
+            onCancel: () => cancelRef.current(),
+            onConfirm: () => confirmRef.current(),
+          }
+        : null,
+    );
+    return () => host.setCrop(null);
+  }, [busy, error, host, uri]);
+
+  if (host) {
+    return null;
+  }
+  return <CoverCropSheet uri={uri} busy={busy} error={error} onCancel={onCancel} onConfirm={onConfirm} />;
 }

@@ -2181,6 +2181,10 @@ export type Database = {
         Args: { p_challenge_id: string };
         Returns: Record<string, unknown>;
       };
+      official_coin_checkin_day: {
+        Args: { p_challenge_id: string; p_period_key: string };
+        Returns: Record<string, unknown>;
+      };
       ensure_official_pair_live: {
         Args: { p_checkin_id: string };
         Returns: { missing?: string | null; post_ids?: string[] };

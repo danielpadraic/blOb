@@ -10,6 +10,7 @@ import {
 import { nextCreateItemId } from '@/lib/createItemIds';
 import { EXTRA_RULE_KINDS } from '@/lib/consistencyRules';
 import { ACTIVITY_OPTIONS, CHALLENGE_CATEGORIES, CREATE_PROOF_TYPES, isImageProof } from '@/lib/constants';
+import { legalVersionsMatch } from '@/copy/legalDocs';
 import type { Profile } from '@/lib/types';
 
 const email = z
@@ -729,11 +730,14 @@ export function isProfileNamed(profile: Profile | null | undefined): boolean {
 }
 
 export function hasAcceptedLegal(profile: Profile | null | undefined): boolean {
-  return Boolean(
-    profile?.tos_accepted_at &&
-      profile?.privacy_accepted_at &&
-      profile?.skill_attestation_at,
-  );
+  if (
+    !profile?.tos_accepted_at ||
+    !profile?.privacy_accepted_at ||
+    !profile?.skill_attestation_at
+  ) {
+    return false;
+  }
+  return legalVersionsMatch(profile.tos_version, profile.privacy_version);
 }
 
 export function isProfileComplete(profile: Profile | null | undefined): boolean {

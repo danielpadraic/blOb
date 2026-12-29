@@ -38,9 +38,9 @@ const cardShadow =
         elevation: 4,
       };
 
-export function LoginHero({ compact = false }: { compact?: boolean }) {
-  const height = compact ? 220 : 328;
-  const bob = compact ? 148 : 220;
+export function LoginHero({ compact = false, short = false }: { compact?: boolean; short?: boolean }) {
+  const height = short ? 132 : compact ? 220 : 328;
+  const bob = short ? 96 : compact ? 148 : 220;
   return (
     <View
       style={{
@@ -75,7 +75,7 @@ export function LoginHero({ compact = false }: { compact?: boolean }) {
           style={{
             position: 'absolute',
             left: '50%',
-            bottom: compact ? 8 : 10,
+            bottom: short ? 4 : compact ? 8 : 10,
             width: bob,
             height: bob,
             marginLeft: -bob / 2,
@@ -92,9 +92,9 @@ export function LoginHero({ compact = false }: { compact?: boolean }) {
           style={{
             position: 'absolute',
             right: compact ? 86 : 92,
-            top: compact ? 16 : 18,
-            width: compact ? 46 : 56,
-            height: compact ? 46 : 56,
+            top: short ? 10 : compact ? 16 : 18,
+            width: short ? 36 : compact ? 46 : 56,
+            height: short ? 36 : compact ? 46 : 56,
             backgroundColor: 'transparent',
           }}
           contentFit="contain"
@@ -105,11 +105,11 @@ export function LoginHero({ compact = false }: { compact?: boolean }) {
             key={pillar.label}
             style={{
               position: 'absolute',
-              top: pillar.top,
-              bottom: pillar.bottom,
+              top: short && pillar.top != null ? 8 : pillar.top,
+              bottom: short && pillar.bottom != null ? 8 : pillar.bottom,
               left: pillar.left,
               right: pillar.right,
-              width: 78,
+              width: short ? 64 : 78,
               alignItems: 'center',
               backgroundColor: 'rgba(255,254,249,0.94)',
               borderRadius: 16,
@@ -118,7 +118,11 @@ export function LoginHero({ compact = false }: { compact?: boolean }) {
             }}>
             <Image
               source={pillar.icon}
-              style={{ width: compact ? 40 : 48, height: compact ? 40 : 48, backgroundColor: 'transparent' }}
+              style={{
+                width: short ? 28 : compact ? 40 : 48,
+                height: short ? 28 : compact ? 40 : 48,
+                backgroundColor: 'transparent',
+              }}
               contentFit="contain"
               accessibilityLabel={pillar.label}
             />

@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { AppText } from '@/components/ui/AppText';
@@ -11,11 +11,11 @@ type SocialAuthProps = {
   busy?: boolean;
 };
 
-/** Google only. Apple is not offered on unauthenticated entry. */
+/** Google on every platform. Sign in with Apple only on iOS. */
 export function SocialAuth({ onError, busy }: SocialAuthProps) {
-  const { signInWithGoogle, oauthLoading } = useAuth();
+  const { signInWithGoogle, signInWithApple, oauthLoading } = useAuth();
 
-  async function run() {
+  async function runGoogle() {
     try {
       await signInWithGoogle();
     } catch (error) {
@@ -26,15 +26,36 @@ export function SocialAuth({ onError, busy }: SocialAuthProps) {
     }
   }
 
+  async function runApple() {
+    try {
+      await signInWithApple();
+    } catch (error) {
+      if (isAuthCancelled(error)) {
+        return;
+      }
+      onError(getAuthFormMessage(error));
+    }
+  }
+
   return (
     <View className="gap-3">
+      {Platform.OS === 'ios' ? (
+        <Button
+          title="Sign in with Apple"
+          variant="primary"
+          size="lg"
+          disabled={busy || oauthLoading}
+          loading={oauthLoading}
+          onPress={() => void runApple()}
+        />
+      ) : null}
       <Button
         title="Continue with Google"
         variant="ghost"
         size="lg"
         disabled={busy || oauthLoading}
         loading={oauthLoading}
-        onPress={() => void run()}
+        onPress={() => void runGoogle()}
       />
     </View>
   );

@@ -31,7 +31,7 @@ export default function AccountScreen() {
   const router = useRouter();
   const tour = useTour();
   const insets = useSafeAreaInsets();
-  const { user, updateEmail, updatePassword } = useAuth();
+  const { user, updateEmail, updatePassword, signOut } = useAuth();
   const { profile, refetch } = useMyProfile();
   const updateProfile = useUpdateProfile();
 
@@ -42,7 +42,7 @@ export default function AccountScreen() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'username' | 'email' | 'password' | 'address' | null>(null);
+  const [busy, setBusy] = useState<'username' | 'email' | 'password' | 'address' | 'signout' | null>(null);
   const [healthSheet, setHealthSheet] = useState(false);
   const [address, setAddress] = useState<PayoutAddressDraft>(() => draftFromProfile(profile));
   const [stateError, setStateError] = useState<string | null>(null);
@@ -387,6 +387,27 @@ export default function AccountScreen() {
             disabled={busy != null}
           />
         </View>
+        <Button
+          title="Sign out"
+          variant="outline"
+          onPress={() => {
+            void (async () => {
+              setBusy('signout');
+              setNotice(null);
+              try {
+                await signOut();
+                router.replace('/(auth)/login' as Href);
+              } catch (error) {
+                reportAppError({ route: 'account/sign-out', error });
+                Alert.alert('Couldn’t sign out', getErrorMessage(error));
+              } finally {
+                setBusy(null);
+              }
+            })();
+          }}
+          loading={busy === 'signout'}
+          disabled={busy != null}
+        />
       </View>
         </View>
       </KeyboardFormShell>

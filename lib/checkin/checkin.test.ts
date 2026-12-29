@@ -73,7 +73,17 @@ describe('official weekly proofs', () => {
     const withImages = parseProofParts({
       'proof-1': { method: 'photo', url: 'https://example.com/pre.jpg' },
       'proof-2': { method: 'photo', url: 'https://example.com/post.jpg' },
-      'proof-3': { method: 'hr', url: 'https://example.com/hr.jpg' },
+      'proof-3': {
+        method: 'hr',
+        url: 'https://example.com/hr.jpg',
+        health: {
+          source: 'ocr',
+          durationSec: 1800,
+          avgHrBpm: 120,
+          activityType: 'running',
+          sourceName: 'Workout screenshot',
+        },
+      },
     });
     expect(partSatisfies(officialTrio[0]!, withImages['proof-1'])).toBe(true);
     expect(partSatisfies(officialTrio[1]!, withImages['proof-2'])).toBe(true);
@@ -257,7 +267,8 @@ describe('official weekly proofs', () => {
 
   it('counts a Health attach as the heart-rate slot', () => {
     const hr: ChallengeProof = { id: 'hr', name: 'Heart rate', method: 'hr' };
-    expect(partSatisfies(hr, { method: 'hr', healthWorkoutId: 'hw-1' })).toBe(true);
+    expect(partSatisfies(hr, { method: 'hr', healthWorkoutId: 'hw-1' })).toBe(false);
+    expect(partSatisfies(hr, { method: 'hr', url: 'https://example.com/hr.jpg' })).toBe(false);
     expect(
       partSatisfies(hr, {
         method: 'hr',
@@ -265,11 +276,23 @@ describe('official weekly proofs', () => {
           startedAt: '2026-08-26T13:02:00.000Z',
           endedAt: '2026-08-26T13:41:00.000Z',
           durationSec: 2340,
+          avgHrBpm: 128,
           activityType: 'running',
           sourceName: 'Apple Watch',
         },
       }),
     ).toBe(true);
+    expect(
+      partSatisfies(hr, {
+        method: 'hr',
+        health: {
+          durationSec: 900,
+          avgHrBpm: 128,
+          activityType: 'running',
+          sourceName: 'Workout screenshot',
+        },
+      }),
+    ).toBe(false);
     expect(partSatisfies(hr, { method: 'hr' })).toBe(false);
   });
 });

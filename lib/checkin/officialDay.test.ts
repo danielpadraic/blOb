@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   officialBoardDayComplete,
+  officialBoardDaySubmitted,
   officialBoardDaysByUser,
   officialPeriodCounts,
   officialPeriodFullyProved,
@@ -72,7 +73,17 @@ describe('officialBoardDayComplete', () => {
         proof_parts: {
           pre: { method: 'photo', url: 'https://cdn.example/pre.jpg' },
           post: { method: 'photo', url: 'https://cdn.example/post.jpg' },
-          hr: { method: 'hr', health: { source: 'healthkit', durationSec: 3447 }, healthWorkoutId: 'hk-1' },
+          hr: {
+            method: 'hr',
+            health: {
+              source: 'healthkit',
+              durationSec: 3447,
+              avgHrBpm: 132,
+              activityType: 'running',
+              sourceName: 'Apple Watch',
+            },
+            healthWorkoutId: 'hk-1',
+          },
         },
       }),
     ).toBe(true);
@@ -96,6 +107,43 @@ describe('officialBoardDayComplete', () => {
         },
       }),
     ).toBe(false);
+  });
+
+  it('counts a calendar day only after Submit, even when every slot is filled', () => {
+    const filled = {
+      user_id: 'daniel',
+      period_key: '2026-10-01',
+      proof_parts: {
+        pre: { method: 'photo', url: 'https://cdn.example/pre.jpg' },
+        post: { method: 'photo', url: 'https://cdn.example/post.jpg' },
+        hr: {
+          method: 'hr',
+          health: {
+            source: 'healthkit',
+            durationSec: 3447,
+            avgHrBpm: 132,
+            activityType: 'running',
+            sourceName: 'Apple Watch',
+          },
+          healthWorkoutId: 'hk-1',
+        },
+      },
+    };
+    expect(officialBoardDayComplete(officialProofs, filled)).toBe(true);
+    expect(
+      officialBoardDaySubmitted(officialProofs, {
+        ...filled,
+        status: 'ready',
+        submitted_at: null,
+      }),
+    ).toBe(false);
+    expect(
+      officialBoardDaySubmitted(officialProofs, {
+        ...filled,
+        status: 'submitted',
+        submitted_at: '2026-10-01T15:00:00.000Z',
+      }),
+    ).toBe(true);
   });
 
   it('does not count a row when the room has no proof list', () => {
@@ -124,7 +172,16 @@ describe('officialBoardDayComplete', () => {
         proof_parts: {
           pre: { url: 'https://cdn.example/pre.jpg' },
           post: { url: 'https://cdn.example/post.jpg' },
-          hr: { url: 'https://cdn.example/hr.jpg' },
+          hr: {
+            url: 'https://cdn.example/hr.jpg',
+            health: {
+              source: 'healthkit',
+              durationSec: 2100,
+              avgHrBpm: 128,
+              activityType: 'running',
+              sourceName: 'Apple Watch',
+            },
+          },
         },
       },
       {
@@ -136,7 +193,16 @@ describe('officialBoardDayComplete', () => {
         proof_parts: {
           pre: { url: 'https://cdn.example/pre.jpg' },
           post: { url: 'https://cdn.example/post.jpg' },
-          hr: { url: 'https://cdn.example/hr.jpg' },
+          hr: {
+            url: 'https://cdn.example/hr.jpg',
+            health: {
+              source: 'healthkit',
+              durationSec: 2100,
+              avgHrBpm: 128,
+              activityType: 'running',
+              sourceName: 'Apple Watch',
+            },
+          },
         },
       },
       {
@@ -148,6 +214,20 @@ describe('officialBoardDayComplete', () => {
         pre_selfie_url: 'https://cdn.example/pre.jpg',
         post_selfie_url: 'https://cdn.example/post.jpg',
         health_workout_id: 'hk-2',
+        proof_parts: {
+          pre: { url: 'https://cdn.example/pre.jpg' },
+          post: { url: 'https://cdn.example/post.jpg' },
+          hr: {
+            health: {
+              source: 'healthkit',
+              durationSec: 2100,
+              avgHrBpm: 128,
+              activityType: 'running',
+              sourceName: 'Apple Watch',
+            },
+            healthWorkoutId: 'hk-2',
+          },
+        },
       },
       {
         id: 'open',
@@ -167,7 +247,16 @@ describe('officialBoardDayComplete', () => {
     const full = {
       pre: { url: 'https://cdn.example/pre.jpg' },
       post: { url: 'https://cdn.example/post.jpg' },
-      hr: { url: 'https://cdn.example/hr.jpg' },
+      hr: {
+        url: 'https://cdn.example/hr.jpg',
+        health: {
+          source: 'healthkit',
+          durationSec: 2100,
+          avgHrBpm: 128,
+          activityType: 'running',
+          sourceName: 'Apple Watch',
+        },
+      },
     };
     const SUBMITTED_AT = '2026-10-01T15:00:00.000Z';
 

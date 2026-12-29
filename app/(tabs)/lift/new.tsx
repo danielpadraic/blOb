@@ -17,6 +17,8 @@ import {
   useLiftUnit,
   useSaveLiftSession,
 } from '@/hooks/useLift';
+import { useOpenLiftConflict } from '@/hooks/useOpenLiftConflict';
+import { OpenLiftConflictSheet } from '@/components/lift/OpenLiftConflictSheet';
 import { firstRouteParam } from '@/lib/challengeLoad';
 import { copy } from '@/lib/copy';
 import { fetchLiftSession } from '@/lib/lift/api';
@@ -51,6 +53,7 @@ function LiftImportInner({ sourceId }: { sourceId: string }) {
   const source = useLiftSession(sourceId);
   const importSession = useImportLiftSession();
   const save = useSaveLiftSession();
+  const conflict = useOpenLiftConflict();
 
   const [choice, setChoice] = useState<NumberChoice>('empty');
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -91,8 +94,10 @@ function LiftImportInner({ sourceId }: { sourceId: string }) {
           return;
         }
         const bumped = applyOverload(mine, plan);
-        await save.mutateAsync({ draft: bumped });
-        router.replace(liftSessionHref(bumped.id));
+        await conflict.guard(async () => {
+          await save.mutateAsync({ draft: bumped });
+          router.replace(liftSessionHref(bumped.id));
+        });
         return;
       }
 
@@ -101,8 +106,10 @@ function LiftImportInner({ sourceId }: { sourceId: string }) {
         numbers: choice === 'theirs' ? 'keep' : 'empty',
         unit,
       });
-      await save.mutateAsync({ draft: copy });
-      router.replace(liftSessionHref(copy.id));
+      await conflict.guard(async () => {
+        await save.mutateAsync({ draft: copy });
+        router.replace(liftSessionHref(copy.id));
+      });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not set that up.');
     }
@@ -226,6 +233,7 @@ function LiftImportInner({ sourceId }: { sourceId: string }) {
           void start(plan);
         }}
       />
+      <OpenLiftConflictSheet {...conflict.sheetProps} />
     </Screen>
   );
 }

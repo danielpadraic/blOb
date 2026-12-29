@@ -121,7 +121,17 @@ describe('which challenges get offered after a Home post', () => {
         submitted_at: NOW.toISOString(),
         period_key: checkinPeriodKey(challenge() as never, NOW),
         proof_parts: {
-          hr: { method: 'hr', healthWorkoutId: 'hw-1' },
+          hr: {
+            method: 'hr',
+            healthWorkoutId: 'hw-1',
+            health: {
+              source: 'healthkit',
+              durationSec: 2100,
+              avgHrBpm: 140,
+              activityType: 'running',
+              sourceName: 'Apple Watch',
+            },
+          },
         },
       },
     );
@@ -144,7 +154,17 @@ describe('which challenges get offered after a Home post', () => {
         proof_parts: {
           pre: { method: 'photo', url: 'https://cdn.example/pre.jpg' },
           post: { method: 'photo', url: 'https://cdn.example/post.jpg' },
-          hr: { method: 'hr', healthWorkoutId: 'hw-1' },
+          hr: {
+            method: 'hr',
+            healthWorkoutId: 'hw-1',
+            health: {
+              source: 'healthkit',
+              durationSec: 2100,
+              avgHrBpm: 140,
+              activityType: 'running',
+              sourceName: 'Apple Watch',
+            },
+          },
         },
       },
     );
