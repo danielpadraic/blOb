@@ -2,6 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { assetUri } from '@/components/marketing/assetUri';
+import { CreatedByCredit } from '@/components/marketing/CreatedByCredit.web';
 import {
   MARKETING_CATEGORIES,
   MARKETING_CATEGORY_ORDER,
@@ -1029,6 +1030,7 @@ export function MarketingHome() {
           Illustrative examples only. No sample entry creates an account, collects proof, or processes a
           payment. Cash features depend on each challenge&apos;s rules, eligibility, and availability.
         </small>
+        <CreatedByCredit />
       </footer>
 
       <dialog

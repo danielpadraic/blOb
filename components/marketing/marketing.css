@@ -5,6 +5,9 @@
 .blob-mkt .nav nav a[href="/login"]{display:none;}
 .blob-mkt .nav{padding-top:env(safe-area-inset-top);}
 .blob-mkt .footer{padding-bottom:calc(40px + env(safe-area-inset-bottom));}
+.blob-mkt .created-by{grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;width:fit-content;color:#64746c;font-size:11px;letter-spacing:.04em;opacity:.8}
+.blob-mkt .created-by:hover{opacity:1}
+.blob-mkt .created-by svg{display:block;flex-shrink:0}
 @media(max-width:850px){
 .blob-mkt .nav nav.is-open a[href="/login"]{display:block;}
 .blob-mkt .nav-inner{gap:8px;}
